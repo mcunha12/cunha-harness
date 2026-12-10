@@ -55,8 +55,8 @@ Custo de contexto e modelo mais barato: `references/regras-globais.md`, seção 
 Fila entre features, inclusive de outra sessão:
 
 1. `devstate.py wait <dir> <dir da feature esperada>` grava a espera.
-2. Dispare em background: `until python3 ~/.claude/skills/dev/scripts/devstate.py ready <dir>; do sleep 300; done`.
-3. Quando o loop sair, comece a Fase 2 da feature na hora, sem perguntar.
+2. Dispare em background: `~/.claude/skills/dev/scripts/wait_until.sh --max 86400 --every 300 -- python3 ~/.claude/skills/dev/scripts/devstate.py ready <dir>`.
+3. Saída 0: comece a Fase 2 da feature na hora, sem perguntar. Saída 124 (24 h sem a outra feature liberar): avise o Marcelo em 1 linha e não comece.
 
 ## 4. Modelos e esforço (fixos, 12/11/2026)
 

@@ -75,11 +75,11 @@ Escrita sempre atômica (arquivo temporário + rename), pelo `devstate.py`.
 ## run.json (por repo)
 
 ```json
-{"start": "npm run dev", "url": "http://localhost:3000", "login": {"user": "teste@exemplo.com", "password_env": "DEV_LOGIN_PASSWORD"},
+{"start": "npm run dev", "url": "http://<app>.localhost", "login": {"user": "teste@exemplo.com", "password_env": "DEV_LOGIN_PASSWORD"},
  "backend": "api-bff da branch da feature ou URL de preprod"}
 ```
 
-Senha só por variável de ambiente.
+Senha só por variável de ambiente. O `start` roda atrás do portless (`"dev": "portless run <comando>"` no `package.json`) e a `url` é a do portless, sem porta (`references/regras-globais.md`, "Servidor local").
 
 ## Comandos do devstate.py
 

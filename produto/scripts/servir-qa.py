@@ -1,4 +1,4 @@
-# Serve a pasta atual em 127.0.0.1:QA_PORT (padrão 8766) com Cache-Control no-store, para o render nunca pegar componente velho.
+# Serve a pasta atual em 127.0.0.1:QA_PORT, com Cache-Control no-store, para o render nunca pegar componente velho; rode atrás do portless.
 import http.server, os
 class H(http.server.SimpleHTTPRequestHandler):
     def end_headers(self):

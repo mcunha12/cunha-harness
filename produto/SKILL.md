@@ -20,7 +20,9 @@ O entregável é documentação de produto pronta para o dev, em quatro peças: 
 | Tipo Design do Artifact na conta | Fase 4 | a Fase 4 para; avise o usuário |
 | `python3` | canvas e QA | a Fase 4 para |
 | `node` | companion da Fase 2 | mockups saem em texto |
-| CLI `agent-browser` (`npm i -g agent-browser`, depois `agent-browser install`) | screenshots da QA | QA sem screenshot; o limite entra na entrega |
+| Playwright para Python (`pip install playwright`, depois `playwright install chromium`) | screenshots e medidas da QA | QA sem screenshot; o limite entra na entrega |
+| `portless` (Node 24, `npm i -g portless`) | servidor da QA em `http://produto-qa.localhost` | servidor com `PORTLESS=0` na porta 8766 |
+| Claude in Chrome | olhar uma tela ao vivo | só os PNGs da QA |
 | Notion MCP | ler e publicar o card | entrada pelo pedido; o épico fica só no `epico.md` |
 | `cloudflared` | mockups fora do PC | opcional |
 

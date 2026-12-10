@@ -4,7 +4,7 @@ from playwright.sync_api import sync_playwright
 
 src, out = sys.argv[1], sys.argv[2]
 filtros = [x for x in (sys.argv[3] if len(sys.argv) > 3 else "").split(",") if x]
-port = os.environ.get("QA_PORT", "8766")
+base = os.environ.get("QA_URL") or f"http://127.0.0.1:{os.environ.get('QA_PORT', '8766')}"
 os.makedirs(out, exist_ok=True)
 MEDIR = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "medir-tela.js")).read()
 medidas = {}
@@ -26,7 +26,7 @@ with sync_playwright() as p:
         erros = []
         pag.on("pageerror", lambda e: erros.append(str(e)))
         try:
-            pag.goto(f"http://127.0.0.1:{port}/{nome}")
+            pag.goto(f"{base}/{nome}")
             pag.wait_for_function("document.fonts && document.fonts.status==='loaded' && document.body.innerText.length>20", timeout=10000)
             pag.screenshot(path=png)
             achados = {k: v for k, v in pag.evaluate(MEDIR, "-SE-" in nome).items() if v}
