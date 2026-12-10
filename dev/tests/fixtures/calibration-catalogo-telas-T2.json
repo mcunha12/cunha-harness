@@ -1,0 +1,57 @@
+{
+ "task": {
+  "id": "T2",
+  "title": "Manifesto e validador",
+  "repo": "monsterarena",
+  "files": [
+   "apps/web/catalog/catalog.json",
+   "apps/web/catalog/areas/*.json",
+   "apps/web/scripts/catalog/manifest.mts"
+  ],
+  "depends_on": [
+   "T1"
+  ],
+  "complexity": 3,
+  "risk": 2,
+  "model": "haiku",
+  "effort": "medium",
+  "has_ui": false,
+  "changes_behavior": false
+ },
+ "files_changed": [
+  "apps/web/catalog/areas/amigos.json",
+  "apps/web/catalog/areas/cacada.json",
+  "apps/web/catalog/areas/campanha.json",
+  "apps/web/catalog/areas/chefe.json",
+  "apps/web/catalog/areas/comojogar.json",
+  "apps/web/catalog/areas/fenda.json",
+  "apps/web/catalog/areas/fora.json",
+  "apps/web/catalog/areas/gangue.json",
+  "apps/web/catalog/areas/global.json",
+  "apps/web/catalog/areas/inicio.json",
+  "apps/web/catalog/areas/inventario.json",
+  "apps/web/catalog/areas/lideres.json",
+  "apps/web/catalog/areas/loja.json",
+  "apps/web/catalog/areas/lutas.json",
+  "apps/web/catalog/areas/mercado.json",
+  "apps/web/catalog/areas/perfil.json",
+  "apps/web/catalog/areas/pokedex.json",
+  "apps/web/catalog/areas/pvp.json",
+  "apps/web/catalog/areas/ranking.json",
+  "apps/web/catalog/areas/simulador.json",
+  "apps/web/catalog/areas/time.json",
+  "apps/web/catalog/areas/trocas.json",
+  "apps/web/catalog/areas/tutorial.json",
+  "apps/web/catalog/catalog.json",
+  "apps/web/scripts/catalog/manifest.mts"
+ ],
+ "costs": [
+  {
+   "agent_role": "task",
+   "model": "haiku",
+   "task": "T2",
+   "tokens": 193189,
+   "duration_ms": 388068
+  }
+ ]
+}

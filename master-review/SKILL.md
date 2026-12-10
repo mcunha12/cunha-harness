@@ -1,7 +1,7 @@
 ---
 name: master-review
 description: Orquestra o swarm de code review. Escolhe os especialistas review-* que se aplicam ao diff, roda todos em paralelo (scan em Haiku), deduplica, verifica cada BLOCKER/MAJOR em Opus, cataloga as tasks e dispara agents de correção (Sonnet high para BLOCKER/MAJOR, conferidos por Opus high), sem commitar. Use com /master-review ou ao pedir "revisão completa", "roda todos os revisores", "master review desse MR". Para um tema só, use o especialista direto (/review-seguranca etc.).
-argument-hint: "[--lean] [--roast] [--overrides tema:esforço,...] [--scan-effort low|medium] [--base <branch>] [--path <glob>] [--full] [--only a,b] [--skip a,b] [--severity MAJOR] [--report-only] [--uncommitted] [--mr <id>] [--post]"
+argument-hint: "[--curto] [--lean] [--roast] [--overrides tema:esforço,...] [--scan-effort low|medium] [--base <branch>] [--path <glob>] [--full] [--only a,b] [--skip a,b] [--severity MAJOR] [--report-only] [--uncommitted] [--mr <id>] [--post]"
 model: opus
 effort: medium
 ---
@@ -28,6 +28,8 @@ Esta tabela vale sobre o modelo da sessão, o `~/.claude/CLAUDE.md` e a memória
 | Correção de lote só com MINOR ou NIT | `model: "haiku"`, `effort: "medium"` |
 | Conferência das correções de BLOCKER e MAJOR | 1 agente `model: "opus"`, `effort: "medium"`, só com o pacote de evidência |
 
+Decisão de modelo do Marcelo registrada em `decisions.jsonl` da feature vale sobre esta tabela. Chamado pelo /dev, leia o campo `models` da última decisão e use só esses modelos.
+
 Override de tema: `--overrides seguranca:xhigh,migrations:high`. O /dev passa o override que o plano gravou. Sem a flag, o orquestrador aplica a mesma régua: diff que toca autenticação ou autorização, dinheiro, dado de usuário, migration ou dado irreversível, ou contrato entre serviços sobe o especialista daquele tema para Opus `high`. `xhigh` só vem pela flag. Registre cada override e o motivo no relatório.
 
 ## Argumentos
@@ -36,7 +38,8 @@ Override de tema: `--overrides seguranca:xhigh,migrations:high`. O /dev passa o 
 
 | Flag | Efeito |
 |---|---|
-| `--lean` | Modo curto. Padrão do gate final do /dev; o /dev roda a full quando alguma task tem risco 4 ou 5. Até 5 especialistas, passados em `--only` e escolhidos pelo diff; `spec`, `roast`, `test-audit` e as checagens determinísticas não contam. Piso MAJOR no scan, no relatório e na correção. Revisão visual só no iPhone SE, salvo chamado pelo /dev (ver 8b). Relatório curto. Roast desligado, salvo com `--roast`. |
+| `--curto` | Gate do /dev quando toda task tem risco 1 ou 2. Liga `--lean` e `--roast`; tudo do `--lean` vale. O passo 3 não escolhe especialista: rodam só os de `--only`, que o /dev tira do `gate_scope.py` (regex no diff). Sem `--only`, nenhum especialista temático. Spec, roast, test-audit, as checagens determinísticas e o QA do 8b rodam sempre. `ux` e `a11y` só por `--only`. |
+| `--lean` | Gate do /dev quando a maior nota de risco é 3; o /dev roda a full quando alguma task tem risco 4 ou 5. Até 5 especialistas, passados em `--only` e escolhidos pelo diff; `spec`, `roast`, `test-audit` e as checagens determinísticas não contam. Piso MAJOR no scan, no relatório e na correção. Revisão visual só no iPhone SE, salvo chamado pelo /dev (ver 8b). Relatório curto. Roast desligado, salvo com `--roast`. |
 | `--roast` | Liga o `review-roast` no modo `--lean`. Na full ele já roda. |
 | `--spec <path>` | Spec da feature (o /dev sempre passa). Liga o eixo Spec (passo 4b) e vai para o roast. |
 | `--base <branch>` | Base do diff. Padrão: config > `main` > `master` > `develop`, o primeiro que existir no remote. |
@@ -89,7 +92,7 @@ Decida os agentes e imprima a tabela `agente → motivo` / `pulado porque`.
 
 | Agente | Roda quando |
 |---|---|
-| seguranca, legibilidade, comentarios, clean, dry | sempre que houver código-fonte no escopo |
+| seguranca, legibilidade, comentarios, clean, dry, escopo | sempre que houver código-fonte no escopo |
 | test-audit | arquivos de `src` ou de teste mudaram |
 | tipagem | linguagem tipada (TS, Python anotado) |
 | resiliencia, observabilidade | código server-side (Nest, Express, workers, consumers) ou client HTTP |
@@ -103,7 +106,7 @@ Decida os agentes e imprima a tabela `agente → motivo` / `pulado porque`.
 | ux | componentes, páginas, estilos, JSX/TSX. Roda depois do passo 8b, com os prints |
 | roast | full: sempre que houver código-fonte. Lean: só com `--roast` |
 
-Aplique `skip_agents`, `--only` e `--skip` depois da tabela.
+Aplique `skip_agents`, `--only` e `--skip` depois da tabela. Com `--curto`, a tabela não roda: a lista é a de `--only` mais spec, roast e test-audit.
 
 ### 3b. Checagens determinísticas (todo modo)
 
@@ -124,6 +127,8 @@ Devolva SOMENTE o bloco ```json do output contract (sem o markdown).
 ```
 
 Com `--lean`, acrescente ao prompt: "Modo lean: devolva só achados BLOCKER e MAJOR."
+
+escopo: acrescente ao prompt a fonte do pedido, na ordem da skill: spec, task e `done_when` do /dev, descrição do MR ou mensagens de commit.
 
 roast: `model: "haiku"`, `effort: "medium"`. O context packet vai sem `conventions` e sem overlay: o roast lê o diff como revisor externo. Acrescente a spec da feature quando houver.
 
@@ -169,7 +174,7 @@ BLOCKER exige nível 4 ou mais. Abaixo disso, escreva o script curto que prova o
 
 ### 8b. Revisão visual em celular (obrigatória com UI no diff)
 
-Diff com componente, página ou estilo: o orquestrador sobe o app (comando, URL e login de `~/.claude/dev/repos/<repo>/run.json` quando existir) e percorre cada tela alterada pelo fluxo real de cliques, primeiro no iPhone SE, depois tablet, depois desktop. Build, servidor e navegador rodam dentro de um único `~/.claude/skills/dev/scripts/heavy_lock.sh --kind qa bash -c '…'`, que derruba o servidor no fim: 1 QA por vez na máquina. Chamado pelo /dev, use os `tasks/*/steps.json` da feature:
+Diff com componente, página ou estilo: o orquestrador sobe o app (comando, URL e login de `~/.claude/dev/repos/<repo>/run.json` quando existir) e percorre cada tela alterada pelo fluxo real de cliques, primeiro no iPhone SE, depois tablet, depois desktop. Build, servidor e navegador rodam dentro de um único `~/.claude/skills/dev/scripts/heavy_lock.sh --kind qa bash -c '…'`, que derruba o servidor no fim: 1 QA por vez na máquina. Chamado pelo /dev, o QA é o runner Playwright do repo, com a lista de checks de `tasks/*/steps.json` e as regras do "Fast QA" de `~/.claude/skills/dev/references/regras-globais.md` (plano e eventos em `qa_events.py`, causa `app`, `roteiro` ou `carga` com retest solo, `devstate.py qa-round <dir> gate` a cada rodada). Fora do /dev, em repo sem runner Playwright, use o `mobile_flow.py`:
 
 ```bash
 python3 ~/.claude/skills/master-review/scripts/mobile_flow.py --url <url> --out <run>/shots/iphone-se --device iphone-se --steps <steps.json>
@@ -177,18 +182,20 @@ python3 ~/.claude/skills/master-review/scripts/mobile_flow.py --url <url> --out 
 python3 ~/.claude/skills/master-review/scripts/mobile_flow.py --url <url> --out <run>/shots/desktop --device desktop --steps <steps.json>
 ```
 
-`steps.json` descreve o fluxo: `{"click": css}`, `{"type": [css, texto]}`, `{"wait": css | ms}`, `{"text": css}`, `{"shot": nome}` (`"full": true` para página inteira). Nunca use `--window-size=375` do Chrome: o headless não abre janela abaixo de 500 px e o print sai como layout de 500 px cortado. O `mobile_flow.py` emula o aparelho pelo protocolo do Chrome (iPhone SE 375×667, DPR 2, toque; tablet 768×1024, DPR 2, toque e UA de iPad; desktop 1280×720, DPR 1).
+No `mobile_flow.py`, `steps.json` descreve o fluxo: `{"click": css}`, `{"type": [css, texto]}`, `{"wait": css | ms}`, `{"text": css}`, `{"shot": nome}` (`"full": true` para página inteira). Nunca use `--window-size=375` do Chrome: o headless não abre janela abaixo de 500 px e o print sai como layout de 500 px cortado. O `mobile_flow.py` emula o aparelho pelo protocolo do Chrome (iPhone SE 375×667, DPR 2, toque; tablet 768×1024, DPR 2, toque e UA de iPad; desktop 1280×720, DPR 1).
 
 QA rápido (03/11/2026, Marcelo; regra completa em `~/.claude/skills/dev/references/regras-globais.md`, "Fast QA"). QA exploratório por agente levou de 12 a 40 min por caso:
 - Sirva um build de produção (`next build` + `next start`), nunca `next dev`. Um build por lote de correções.
-- O fluxo de cada tela é um script (`steps.json` do `mobile_flow.py` ou Playwright) que imprime métricas e ok/falha por passo. O agente de QA roda o script; não explora clicando.
-- Limite de 30 s por passo; em falha, print e segue.
-- Fluxo completo no iPhone SE; no tablet e no desktop, só o print das telas alteradas.
+- O fluxo de cada tela é um roteiro `agent-browser` numa aba do Chrome que o Marcelo já tem aberto (no /dev) ou `steps.json` do `mobile_flow.py` (fora do /dev) que imprime métricas e ok/falha por passo. O agente de QA roda o script; não explora clicando.
+- Teto por check = `teto_s` do plano, padrão 30 s; espera interna ≤ 10 s; em falha, print, `agent-browser errors` e `console`, e segue.
+- Fluxo completo em 375×667 e 667×375 (ou no tamanho prioritário da spec); nos outros 4 viewports, só o print das telas alteradas, sem luta.
 - Meça o "antes" uma vez e guarde. Não troque de commit no meio do QA.
-- Guarde os scripts no repo (`<repo>/.claude/qa/`) para a próxima rodada.
-- Um navegador e um servidor por vez; sem typecheck ou build durante o QA. Não use `timeout` no macOS.
+- Versione os scripts no repo (pasta do `run.json` ou do `CLAUDE.md` do repo; padrão `<repo>/.claude/qa/`), nunca no scratchpad.
+- Um Chrome de QA (`qa_chrome.sh up`, uma aba por vez, host `127.0.0.1`) e um servidor por vez; build reaproveitado até o código do app mudar; banco PGlite em memória ou `PGLITE_DIR` novo; sem typecheck ou build durante o QA. Não use `timeout` no macOS.
 
-Leia cada print. `report.json` com `scroll_width` acima da largura é rolagem horizontal: achado `front`. Defeito visual vira achado `front` ou `a11y`, com o print e o viewport. Com `--lean`, só iPhone SE. Chamado pelo /dev, o `--lean` segue o "Fast QA" do `~/.claude/CLAUDE.md`: fluxo inteiro no iPhone SE e print das telas alteradas em tablet e desktop. Sem navegador disponível, o relatório registra "revisão visual pendente: <telas>" e o veredito não passa de **APROVAR COM RESSALVAS**. Chamado pelo /dev, revisão visual pendente bloqueia o gate final.
+Teto de 3 rodadas de QA por gate (task e lote do /dev: 2), contadas no campo `rodadas` de `gate-qa.json` e por `devstate.py qa-round`. Rodada de QA do gate e rodada de QA da master-review somam no mesmo contador. Na quarta falha, pare e mostre ao Marcelo cada passo que falha, marcado como `app`, `roteiro` ou `carga`. `devstate.py gate-status <dir> final passed` recusa `rodadas` acima de 3.
+
+Leia cada print. `report.json` com `scroll_width` acima da largura é rolagem horizontal: achado `front`. Defeito visual vira achado `front` ou `a11y`, com o print e o viewport. Com `--lean`, fluxo inteiro só no iPhone SE em portrait e landscape (375×667 e 667×375). Chamado pelo /dev, o `--lean` segue o "Fast QA" do `~/.claude/CLAUDE.md`: fluxo inteiro nesses 2 viewports e print das telas alteradas nos outros 4. Sem navegador disponível, o relatório registra "revisão visual pendente: <telas>" e o veredito não passa de **APROVAR COM RESSALVAS**. Chamado pelo /dev, revisão visual pendente bloqueia o gate final.
 
 ### 8c. UX
 
@@ -221,13 +228,15 @@ python3 ~/.claude/skills/code-guard/scripts/ledger.py append --findings <run>/ve
 python3 ~/.claude/skills/code-guard/scripts/ledger.py triggers
 ```
 
+Confira a saída do `append`: o número de linhas da feature no ledger é igual ao número de BLOCKER e MAJOR confirmados. Diferente: pare. Achado de MINOR que uma regex pega entra no ledger. Chamado pelo /dev, copie `<run>/verified.json` para `<feature_dir>/gate-verified.json`: o `devstate.py gate-status <dir> final passed` conta os BLOCKER e MAJOR dele contra as linhas do ledger e recusa se faltar linha.
+
 Trigger na saída: carregue a skill `code-guard` e siga a seção "Ciclo de aprendizado".
 
 Com `--report-only`, pare aqui.
 
 ### 9c. Custo (chamado pelo /dev, com `--feature-dir`)
 
-Cada agente do gate grava uma linha própria quando a notificação chega: scan de cada especialista, verificação, QA, `review-ux`, correção e conferência. Use `devstate.py cost <feature_dir> '{"agent_role": "<agente>", "model": "<modelo>", "task": "gate", "tokens": <total_tokens do agente>, "duration_ms": <duration_ms do agente>}'`. Nunca grave uma linha somada do gate: o `devstate.py cost` recusa duração 0 e linha repetida.
+Ao disparar cada agente do gate, rode `devstate.py gate-agent <feature_dir> <agente>`. Cada agente do gate grava uma linha própria quando a notificação chega: scan de cada especialista, verificação, QA, `review-ux`, correção e conferência. Use `devstate.py cost <feature_dir> '{"agent_role": "<agente>", "model": "<modelo>", "task": "gate", "tokens": <total_tokens do agente>, "duration_ms": <duration_ms do agente>}'`. Nunca grave uma linha somada do gate: o `devstate.py cost` recusa duração 0 e linha repetida. Antes do veredito, `costs.jsonl` tem uma linha `task: gate` por agente registrado em `gate-agents.jsonl`; `gate-status final passed` recusa se faltar.
 
 ### 10. Catálogo de tasks
 
@@ -260,6 +269,7 @@ Depois que todos voltarem:
 3. Falha atribuível a um lote: reverta aquele lote e marque as tasks como manuais.
 4. Conferência: dispare 1 agente `model: "opus"`, `effort: "medium"` com os achados BLOCKER e MAJOR e só o diff das correções deles (`git diff` dos arquivos dos lotes). Ele devolve, por task, `ok` ou `reaberta` com o motivo. Task reaberta volta ao mesmo fixer uma vez (SendMessage), com o motivo. Reaberta de novo: vira manual.
 5. Preencha a seção "Correção" do relatório: tabela task → status → verificação, e a lista de tasks manuais.
+6. Correção ou reversão depois do último QA: rode o QA de novo nos cenários afetados, no commit atual, antes do veredito. Grave o commit testado no campo `commit` de `gate-qa.json`: `devstate.py gate-status <dir> final passed` recusa se for diferente do HEAD do repo da feature.
 
 ### 12. `--post`
 

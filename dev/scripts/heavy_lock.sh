@@ -11,6 +11,9 @@ case "$KIND" in build|qa) ;; *) echo "$USAGE" >&2; exit 2 ;; esac
 DIR="${DEV_HEAVY_DIR:-$HOME/.claude/dev/heavy}/$KIND"
 SLOTS="${DEV_HEAVY_SLOTS:-1}"
 STALE_SECONDS=10
+# teto de duração do comando; ao estourar, mata o grupo inteiro e libera o slot
+case "$KIND" in qa) DEF_MAX=900 ;; *) DEF_MAX=1200 ;; esac
+MAX_SECONDS="${HEAVY_MAX_SECONDS:-$DEF_MAX}"
 mkdir -p "$DIR"
 [ "$#" -eq 0 ] && { echo "$USAGE" >&2; exit 2; }
 held=""
@@ -47,8 +50,14 @@ reclaim() {
 }
 
 release() { [ -n "$held" ] && rm -rf "$held"; }
+kill_group() {
+  [ -z "$child" ] && return
+  kill -TERM -- "-$child" 2>/dev/null || kill -TERM "$child" 2>/dev/null
+  sleep 5
+  kill -KILL -- "-$child" 2>/dev/null
+}
 on_signal() {
-  [ -n "$child" ] && kill -TERM "$child" 2>/dev/null && wait "$child" 2>/dev/null
+  kill_group
   exit 143
 }
 trap release EXIT
@@ -66,8 +75,15 @@ while [ -z "$held" ]; do
   done
   [ -z "$held" ] && sleep 2
 done
+# job control dá ao filho um grupo próprio, para o watchdog matar servidor e navegador junto
+set -m
 "$@" <&0 &
 child=$!
+set +m
 echo "$$ $child" > "$held/pid.tmp" && mv "$held/pid.tmp" "$held/pid"
+( trap - TERM INT EXIT; sleep "$MAX_SECONDS"; kill -0 "$child" 2>/dev/null && { echo "heavy_lock: $KIND passou de ${MAX_SECONDS}s; matando o grupo $child" >&3; kill -TERM -- "-$child" 2>/dev/null; sleep 5; kill -KILL -- "-$child" 2>/dev/null; } ) 3>&2 2>/dev/null &
+watchdog=$!; disown "$watchdog" 2>/dev/null
 wait "$child"
-exit $?
+rc=$?
+pkill -P "$watchdog" 2>/dev/null; kill "$watchdog" 2>/dev/null
+exit $rc

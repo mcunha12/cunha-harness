@@ -17,3 +17,4 @@ Regras:
 - O /dev não roda `critique` nem `audit` do Impeccable: o gate já cobre UX, a11y e front com os especialistas da master-review.
 - Sem setup: só a linha "Brainstorm" da tabela roda. A task de UI segue `references/unslop.md` mesmo sem setup.
 - Prioridade de tela: a spec define qual tamanho vem primeiro (mobile, tablet ou desktop). Mockup, task de UI e QA seguem essa ordem conforme `references/regras-globais.md`, seção 4.
+- Orientação: mockup, task de UI e QA cobrem portrait e landscape em cada tamanho. O `adapt` do Impeccable trata as duas. Tela que quebra em landscape é MAJOR no gate.

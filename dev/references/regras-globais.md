@@ -64,6 +64,11 @@ O contraste só vale quando o leitor tem a crença errada. Nesse caso, dois fato
 
 Em rename ou mudança de assinatura, busque separado: chamada direta, referência de tipo, string literal, import dinâmico, re-export, barrel, mock de teste. Resultado pequeno demais: refaça com escopo menor, assuma truncamento.
 
+### Git destrutivo
+
+1. Nunca `git stash`, `git checkout -- <arquivo>`, `git reset --hard` ou `git clean` no repo. Mudança que não é da task fica como está.
+2. Stash de outra sessão não se aplica nem se apaga.
+
 ### Git sem main
 
 1. Nunca commit, push ou merge em `main` ou `master`.
@@ -95,29 +100,74 @@ Em rename ou mudança de assinatura, busque separado: chamada direta, referênci
 2. Arquivo acima de 500 linhas: leia em partes com offset e limit.
 3. Depois de editar, confira a mudança.
 
+## 3b. Recurso da máquina antes de abrir trabalho (Marcelo, 14/11/2026)
+
+O Mac tem 8 GB. Em 14/11 o Orca travou esperando RAM durante um QA. Regra: com recurso, está liberado; sem recurso, espere ou libere.
+
+1. Antes de disparar worker (subagent de task, fixer, QA), criar branch, criar worktree, rodar build ou subir QA, rode `~/.claude/skills/dev/scripts/resource_check.sh <worker|branch|worktree|build|qa>`. Swap acima de 6 GB bloqueia tudo menos branch (Marcelo, 17/11/2026). Build e QA pedem 2500 MB em repo com `next.config.*` e 1500 MB nos demais (Vite: 950 MB de pico medido em 16/11/2026). Rode o script com o cwd no repo.
+2. Saída `ok: true`: está liberado, sem perguntar. Vale também acima do teto de paralelismo da /dev.
+3. Saída `ok: false`:
+   - Mate processo parado desta sessão: next-server, Chrome headless e agent-browser sem uso, `.next` e temporários do PGlite. A reserva headless sai com `scripts/qa_chrome.sh down`.
+   - Liste as outras sessões com `ListAgents`. Mande a cada uma, por `SendMessage`, 1 linha pedindo que ela pause build ou QA pesado ou avise quando terminar. Nunca feche nem mate sessão de outra pessoa sem o Marcelo pedir.
+   - Rode o script de novo. Ainda sem recurso: espere em background (`until resource_check.sh <tipo>; do sleep 20; done`) e só então dispare.
+4. Todo worker que sobe build ou QA mata o servidor, fecha as abas dele e apaga o `PGLITE_DIR` da rodada ao terminar. A reserva headless fica aberta até o fim da feature (Fast QA 14). O `.next` fica entre as rodadas da feature (Fast QA 1). O orquestrador apaga `.next` no fim da feature, mantendo `.next/cache` até a limpeza da Fase 4.
+5. Toda worktree nova nasce em `~/worktrees.noindex/<repo>-<slug>[-<task>]` (Marcelo, 14/11/2026). O Spotlight ignora pasta terminada em `.noindex`; worktree indexada custa RAM e CPU a cada build e QA. Nunca crie worktree ao lado do repo nem em `<repo>/.worktrees/`.
+6. O `heavy_lock.sh` continua valendo: 1 slot por tipo. A checagem de recurso vem antes dele.
+6. Build de QA roda dentro do slot `qa`, no mesmo comando do servidor e do navegador. Build de task (tsc, lint, testes) usa o slot `build`. Os dois slots não rodam o QA e um build de QA ao mesmo tempo.
+
 ## 4. UI e QA
 
-### UI headless em 3 telas
+### UI em 3 tamanhos × 2 orientações
 
-1. Todo trabalho de UI (construção, review, QA) roda em navegador headless. Nunca abra janela visível.
-2. O navegador de QA é o `agent-browser` (skill `agent-browser-core`). Nunca `--headed`. Tamanho com `agent-browser set viewport <w> <h>`.
-3. Confira 3 tamanhos: celular 375×667, tablet 768×1024, desktop 1280×720. A ordem vem da prioridade de tela da spec.
-4. Siga o caminho real de cliques. Estado forçado não conta.
-5. Tire screenshot de cada tela alterada e olhe antes de dizer pronto. Diga quais tamanhos conferiu.
+1. Todo trabalho de UI (construção, review, QA) roda numa aba do Chrome de QA (Fast QA 14). Nunca abra janela nova.
+2. Um framework só: `agent-browser` (skill `agent-browser-core`) para QA scripted, exploração e print (Marcelo, 17/11/2026). Playwright sai do QA. Nunca `--headed`. Tamanho no agent-browser com `agent-browser set viewport <w> <h>`. O `mobile_flow.py` não é runner de QA da /dev.
+3. Confira 3 tamanhos, cada um em portrait e landscape (14/11/2026): celular 375×667 e 667×375, tablet 768×1024 e 1024×768, desktop 720×1280 e 1280×720. A ordem dos tamanhos vem da prioridade de tela da spec; em cada tamanho, portrait primeiro.
+4. Siga o caminho real de cliques. Estado forçado não conta. A semente leva a conta ao passo. A ação testada é sempre um toque real.
+5. Tire screenshot de cada tela alterada nas 6 combinações e olhe antes de dizer pronto. Diga quais tamanhos e orientações conferiu.
 6. Todo prompt de subagent de UI carrega estas regras.
 
 ### Fast QA
 
 QA exploratório por agente levava de 12 a 40 min por caso. Com estas regras, cerca de 2 min.
 
-1. Sirva build de produção (`next build` + `next start`), nunca `next dev`. Um rebuild por lote de correções.
-2. Um script por caso (Playwright, headless, caminho real de cliques). Ele imprime métricas em JSON e passou ou falhou por passo, e salva screenshots. O agente de QA roda o script; não explora clicando.
-3. Teto de 30 s por passo. Na falha, screenshot e próximo passo.
-4. Fluxo inteiro no tamanho prioritário da spec. Nos outros dois, screenshot só das telas alteradas.
+1. Sirva build de produção (`next build` + `next start`), nunca `next dev`. O runner grava o commit do build. Rebuild só quando `git diff --name-only <commit do build> HEAD` toca código do app (lista no `run.json` ou no `CLAUDE.md` do repo). Roteiro de QA fica fora do build. O build de QA pula a etapa de type-check: a task já roda o type-check.
+2. Um roteiro por caso, com comandos `agent-browser` e caminho real de cliques. O roteiro roda numa aba do Chrome de QA já aberto (item 14). Ele imprime métricas em JSON e passou ou falhou por passo, e salva screenshots. O agente de QA roda o roteiro; não explora clicando.
+3. Teto por check = `teto_s` do plano; padrão 30 s. Espera interna ≤ 10 s, para o erro nomear o seletor. No timeout, o passo para de agir. Sem espera fixa (`agent-browser wait <ms>`) para esperar estado: espere o sinal do app (`wait --fn`, `wait --text` ou `wait <seletor>`, com `--timeout 10000`). Na falha, screenshot, `agent-browser errors` e `agent-browser console` na pasta da rodada, e próximo passo.
+4. Fluxo inteiro no tamanho prioritário da spec, em portrait e em landscape (padrão 375×667 e 667×375). Vale para o QA da task, do lote e do gate. Fluxo com luta ou reprodução roda só nesses 2 viewports. Nos outros 4 viewports, screenshot das telas alteradas, sem luta.
 5. Meça o "antes" uma vez e guarde o número. Nunca troque de commit no meio do QA para medir de novo.
-6. Guarde os scripts e reaproveite na rodada seguinte.
-7. Um navegador e um servidor por vez. Sem type-check nem build durante o QA.
+6. Versione os scripts no repo e reaproveite na rodada seguinte. Pasta: a do `run.json` ou do `CLAUDE.md` do repo (padrão `<repo>/.claude/qa/`). Scratchpad e `/tmp` não valem: o sistema apaga.
+7. Um Chrome de QA e um servidor por vez. Sem type-check nem build durante o QA.
 8. Nunca use `timeout` no macOS: o comando não existe e a saída vazia parece sucesso.
+9. QA em lote (14/11/2026): task de UI não faz build nem QA. O orquestrador junta até 5 tasks, faz 1 build e 1 QA, e manda as falhas aos fixers em paralelo. Teto de 2 rodadas por task e por lote; o gate tem teto de 3. `devstate.py qa-round <dir> <task|gate>` conta e recusa a rodada acima do teto. A rodada acima do teto passa só com decisão em `decisions.jsonl` (`{"qa_round_ok": "<task|gate>", "rodada": N}`) depois que o Marcelo vê cada check com a causa. Mudança de teto ou de tolerância do roteiro vira decisão em `decisions.jsonl`. Correção de app e correção de roteiro vão em commits separados.
+10. Um Chrome só e uma aba por vez (Fast QA 14). Check marcado `pesado` no plano (WebGL, reprodução) roda numa fase própria.
+11. Cada checagem semeia o estado direto no passo (ex.: `/dev/seed?step=<passo>`) e acelera a batalha no ambiente de QA. Replay completo só 1 vez, no gate. A semente só prepara o estado; a ação testada segue o item 4 do bloco anterior.
+12. Banco do QA: PGlite em memória ou em `PGLITE_DIR` novo por rodada. Nunca `apps/web/.data/pglite` nem banco remoto.
+13. Prazo: o runner mata o processo filho acima de 1,5 × a soma dos `teto_s` dele. `HEAVY_MAX_SECONDS` = tempo do build + 1,5 × soma dos `teto_s` do plano.
+14. Chrome de QA = o Chrome que o Marcelo já tem aberto (Marcelo, 17/11/2026: a opção que gasta menos RAM). Medido em 17/11: o Chrome dele já paga 345 MB fixos antes das abas; um Chrome separado paga o próprio custo fixo.
+   - Uma vez só, o Marcelo liga `chrome://inspect/#remote-debugging` no Chrome dele.
+   - `~/.claude/skills/dev/scripts/qa_chrome.sh up` devolve `cdp`. Sem o Chrome dele com depuração ligada, o script abre a reserva headless na porta 9333 e avisa. Repasse o aviso ao Marcelo em 1 linha.
+   - Uma sessão só, `qa`, e uma aba por vez: `agent-browser --session qa --cdp "$cdp" tab new --label <caso> <url>`, depois os passos com o mesmo `--session qa --cdp "$cdp"`. Tamanho por aba com `set viewport <w> <h>`.
+   - Antes de print, luta ou reprodução, ative a aba do roteiro (`tab <caso>`). Aba em segundo plano pausa a animação.
+   - QA usa o host `127.0.0.1`, nunca `localhost`. O Chrome dele guarda o cookie de QA por host; `localhost` fica com a sessão dele.
+   - No fim, o roteiro fecha só a aba dele (`tab close <caso>`). Proibido no Chrome dele: `agent-browser close`, `cookies clear`, `state save`, `state load`, janela nova e `--headed`.
+   - `qa_chrome.sh down` fecha só a reserva headless. O `resource_check.sh` não conta a reserva como Chrome parado.
+
+### GPU no QA (15/11/2026)
+
+1. Chrome headless no Mac usa a GPU por padrão (ANGLE Metal). Nunca force `--use-angle=swiftshader` nem `--enable-unsafe-swiftshader`.
+2. Medido no M1: shader pesado em 1280×720 deu 302 quadros em 5 s na GPU e 80 no SwiftShader. Com SwiftShader o relógio da batalha HD-2D andava 0,43x.
+
+### QA observável (Marcelo, 14/11/2026)
+
+Todo QA grava escopo, lista de checks e eventos em `<feature_dir>/qa/<rodada>/`. O orquestrador lê o progresso e as travas sem abrir log.
+
+1. Antes de rodar, grave o plano: `qa_events.py plan <dir> <plan.json>`. O plano tem `escopo` (1 frase), `fora_do_escopo` e `checks` (uma linha por check × viewport: `id`, `viewport`, `passo`, `teto_s`).
+2. O runner grava 1 linha JSON por evento em `<dir>/qa-events.jsonl`, direto (qualquer linguagem) ou por `qa_events.py event`. Tipos: `step_start`, `step_end` (`ok`, `ms`, `erro`, `causa`: app, roteiro ou carga, `retest`, `shot`), `checkpoint` (fim de viewport ou de script), `blocked` (motivo), `run_end`. O `qa_events.py` recusa `causa` fora dessas 3. O plano aceita `pesado: true` por check.
+3. O orquestrador acompanha com 1 comando em background, que só sai em trava, bloqueio ou fim: `until s=$(qa_events.py status <dir> --stall-s 90); [ $? -ne 0 ] || echo "$s" | grep -q '"terminou": true'; do sleep 60; done; echo "$s"`. Nada de poll nem `tail`.
+4. Pergunta do Marcelo sobre andamento: rode `qa_events.py status <dir>` e responda com feitos/total, falhas, travados e o check mais lento.
+5. O `qa-events.jsonl` fica guardado: a retro e a otimização de QA leem os tempos por check dele.
+6. Classes de falha: `app`, `roteiro`, `carga`. No fim da rodada, o runner roda cada check que falhou sozinho, sem outro contexto aberto, e grava `step_end` com `retest: true`. Passou sozinho: `carga`, o `status` conta como `instavel` e não gera correção. Falhou sozinho: fica a causa da evidência. Asserção de medida (anel, Pular, destaque) = `app`, depois de a medida passar no commit base. Espera de navegação = `roteiro`. O orquestrador manda `app` ao fixer do app e `roteiro` ao fixer do roteiro.
+7. Medida nova de roteiro roda no commit base antes de julgar a feature. Falha no base com tela correta no print = bug do roteiro.
 
 ## 5. Custo
 
@@ -134,3 +184,6 @@ QA exploratório por agente levava de 12 a 40 min por caso. Com estas regras, ce
 1. Escolha o modelo e o esforço mais baratos que não comprometem a qualidade.
 2. Julgue por custo por task terminada. Modelo barato que pede retrabalho ou correção por um modelo mais forte custa mais.
 3. A tabela de modelos da SKILL.md, seção 4, continua valendo.
+
+## 6. Prints (12/11/2026)
+O auto compact apaga as imagens da conversa. No turno em que um print chega, o orquestrador copia o arquivo do `[Image: source: <caminho>]` para `~/.claude/dev/features/<slug>/prints/<AAAA-MM-DD>-img<N>-<tema>.png` e grava 1 linha em `prints/prints.md` (arquivo, tela, o que mostra, feature). Pedido com várias features: cada print vai para a pasta da feature dele; sem feature criada, para `~/.claude/dev/features/_recon/prints/`. A spec cita o print pelo caminho. Prompt de subagent que precisa do print passa o caminho.
