@@ -10,7 +10,7 @@ import re
 import sys
 import unicodedata
 
-CORE_DOMAINS = {"seguranca", "legibilidade", "clean", "dry", "comentarios", "tipagem"}
+CORE_DOMAINS = {"seguranca", "legibilidade", "clean", "dry", "comentarios", "tipagem", "escopo"}
 KEPT = {"confirmado", "rebaixado para MAJOR"}
 GUARD_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ORIGIN_RE = re.compile(r"origem: (review-[a-z0-9-]+|test-audit)/([^\s·\"]+)", re.I)

@@ -12,4 +12,5 @@ user-invocable: true
 3. O agente grava `<feature_dir>/retro.md`.
 4. Cada checagem da seção 1 passa pelo nível 1 do ciclo de aprendizado da `code-guard`: `python3 ~/.claude/skills/code-guard/scripts/diff_checks.py add-check`, que recusa o que não dispara num erro real.
 5. Regras sem efeito e custos viram decisões em `decisions.jsonl` (`origin: "code-guard"`). Nada é removido sozinho.
+5b. A proposta da seção 5 (calibração) vai ao Marcelo em 1 linha com os números. Ele decide; a retro não edita a tabela de notas.
 6. Mostre ao Marcelo o caminho do `retro.md` e as checagens aceitas e recusadas.

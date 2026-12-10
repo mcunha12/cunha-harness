@@ -30,15 +30,16 @@ A retro saiu do /dev (09/11/2026). O Marcelo chama a skill `/retro <feature>` qu
 5. Todo estado passa por `scripts/devstate.py`. Nunca edite `state.json` à mão.
 6. Todo comando pesado passa por `scripts/heavy_lock.sh`: `--kind build` (type-check, lint, testes, build, `npm install`) e `--kind qa` (build de produção do QA, servidor e navegador). 1 slot por tipo na máquina.
 7. Push e abertura de MR pedem confirmação do Marcelo.
-8. Ao Marcelo vão só os marcos: task `done` ou `blocked`, gate com status novo, decisão que muda o quê, pedido de confirmação. Cada marco é 1 linha, escrita pelo orquestrador.
+8. Ao Marcelo vão só os marcos: task `done` ou `blocked`, task parada pelo vigia, gate com status novo, `AVISO teto de tokens` do `devstate.py cost`, decisão que muda o quê, pedido de confirmação. Cada marco é 1 linha, escrita pelo orquestrador.
 9. O orquestrador manda no andamento. A feature na fila começa sozinha quando a que ela espera fecha. Decisão de como fazer vai ao Marcelo em 1 linha, sem pedir confirmação. Pergunta só o que muda o quê (escopo, regra de negócio, dado).
-10. Uma feature por vez. Até 3 tasks em paralelo dentro dela. Agente que só lê ou escreve fora do repo não conta no teto.
+10. Uma feature por vez. Até 3 tasks em paralelo dentro dela, ou mais quando `resource_check.sh` libera (regra 17). Agente que só lê ou escreve fora do repo não conta no teto.
 11. Uma review só: o gate final, depois das tasks e dos testes finais.
 12. Testes só no fim da feature, com veredito "Behavior" na tabela da /test-audit. No /dev, esta regra substitui o Mode A da /test-audit e o item da code-guard que pede testes antes do código.
 13. Impeccable: repo com `PRODUCT.md` ou `DESIGN.md` na raiz tem setup. Com setup, plano, task de UI e gate usam os recursos dele (`references/impeccable.md`). Sem setup, o /dev segue sem ele e avisa o Marcelo em 1 linha que `/impeccable init` cria o setup. O /dev nunca roda o `init`. Exceção: toda proposta de UI do brainstorm passa pelo Impeccable, com ou sem setup.
 14. Brainstorm: todo `/dev <pedido>` passa pelo `references/brainstorm.md` na Fase 1 (cópia adaptada da `superpowers:brainstorming`; não carregue a skill da superpowers) para fechar regras de negócio, pontas soltas e propostas de UI. Nenhuma feature entra na Fase 2 sem a `spec.md` aprovada pelo Marcelo.
 15. Toda pendência vira issue no GitHub ou GitLab, citada na seção `## Pendências` do MR. Nenhuma pendência fica só em relatório ou conversa.
 16. Todo MR aberto ganha um scout em background. Depois do merge com CI verde e deploy provado, a feature some do disco: worktrees, branches locais e branch remota (`references/phase-4-closing.md`).
+17. Recurso antes de abrir trabalho: worker, branch, worktree, build e QA só depois de `scripts/resource_check.sh <tipo>`. Com recurso, liberado sem perguntar, mesmo acima do teto de paralelismo. Sem recurso, libere processos parados, peça às outras sessões (ListAgents + SendMessage) e espere. Ver `references/regras-globais.md` §3b.
 
 ## 3. Fluxo
 
@@ -54,8 +55,8 @@ Custo de contexto e modelo mais barato: `references/regras-globais.md`, seção 
 Fila entre features, inclusive de outra sessão:
 
 1. `devstate.py wait <dir> <dir da feature esperada>` grava a espera.
-2. Dispare em background: `until python3 ~/.claude/skills/dev/scripts/devstate.py ready <dir>; do sleep 300; done`.
-3. Quando o loop sair, comece a Fase 2 da feature na hora, sem perguntar.
+2. Dispare em background: `~/.claude/skills/dev/scripts/wait_until.sh --max 86400 --every 300 -- python3 ~/.claude/skills/dev/scripts/devstate.py ready <dir>`.
+3. Saída 0: comece a Fase 2 da feature na hora, sem perguntar. Saída 124 (24 h sem a outra feature liberar): avise o Marcelo em 1 linha e não comece.
 
 ## 4. Modelos e esforço (fixos, 12/11/2026)
 
@@ -67,17 +68,21 @@ Esta tabela vale sobre o modelo da sessão, o `~/.claude/CLAUDE.md`, `references
 | Mapeamento do código (Fase 1) | `haiku`, `medium` | o orquestrador usa `low` em pedido de 1 módulo |
 | Brainstorm (Fase 1) | o orquestrador, na conversa | não muda |
 | Builder check da spec (Fase 1) | `opus`, `medium` | não muda |
-| Plano da feature (Fase 2), `prompts/plan-feature.md` | `opus`, `high` | não muda |
+| Plano da feature (Fase 2), `prompts/plan-feature.md` | `opus`, `high` | trilha curta: `sonnet`, `medium` (`references/phase-2-planning.md`, passo 4) |
 | Task de lógica, `prompts/task.md` | `haiku`, `medium` | `sonnet`, `medium` |
 | Task de UI, `prompts/task.md` | `sonnet`, `medium` | `opus`, `low` |
 | Resumo da code-guard (Fase 3, antes da 1ª task) | `haiku`, `low` | não muda |
 | Testes finais, 1 por repo, `prompts/final-tests.md` | `haiku`, `medium` | `sonnet`, `medium` |
 | Prova de deploy (Fase 4) | `haiku`, `low` | não muda |
-| Gate final | Skill `master-review` com a tabela de modelos dela: `--lean` por padrão, full quando alguma task tem risco 4 ou 5, `--overrides` do plano | o plano grava os overrides por tema |
+| Gate final | Skill `master-review` com a tabela de modelos dela: `--curto` quando toda task tem risco 1 ou 2, `--lean` quando a maior nota é 3, full quando alguma task tem risco 4 ou 5, `--overrides` do plano. Decisão de modelo do Marcelo em `decisions.jsonl` vale sobre a tabela da master-review | o plano grava os overrides por tema |
 
 `subagent_type: "general-purpose"` e `run_in_background: true` em todos. Todo modelo acima do padrão vira decisão em `decisions.jsonl` com o motivo.
 
+Decisão de modelo do Marcelo em `decisions.jsonl` vale sobre esta tabela e sobre a da master-review, no gate inclusive. Grave-a com o campo `models`: `devstate.py decision <dir> '{"origin": "Marcelo", "decision": "<texto>", "models": ["opus", "sonnet"]}'`. `devstate.py cost` recusa a linha de agente cujo modelo não está na última decisão com `models`.
+
 Ao receber a notificação de cada agente, grave o custo, uma linha por agente (nunca somada; `tokens` e `duration_ms` vêm da notificação do agente, inclusive no gate): `devstate.py cost <dir> '{"agent_role": ..., "model": ..., "task": ..., "tokens": ..., "duration_ms": ...}'`.
+
+Teto de tokens: `budget_tokens` do `plan.json`, padrão 6.800.000 (p90 de 61 features). Quando a soma da feature cruza um múltiplo do teto, `devstate.py cost` imprime `AVISO teto de tokens` com o total e os 3 agentes mais caros. Repasse a linha ao Marcelo como marco. A feature segue.
 
 ## 5. Arquivos
 
@@ -90,7 +95,9 @@ Ao receber a notificação de cada agente, grave o custo, uma linha por agente (
 | `prompts/plan-feature.md` | plano da feature inteira |
 | `prompts/task.md` | implementação de uma task |
 | `prompts/final-tests.md` | testes finais de um repo |
-| `scripts/devstate.py` | estado atômico, checkpoints, fila, decisões e custos |
+| `scripts/devstate.py` | estado atômico, checkpoints, fila, decisões, custos, aviso de teto de tokens, `calibration.jsonl` e as recusas de `task-status done`, `gate-status final passed` e `close cleaned` |
+| `scripts/task_watch.py` | vigia das tasks `running`: sai com 3 quando uma fica 20 min sem atividade |
+| `scripts/gate_scope.py` | especialistas do gate curto, por regex no diff |
 | `scripts/fixture_pii.py` | barra dado pessoal em teste e fixture |
 | `scripts/heavy_lock.sh` | trava global de processo pesado |
 | `references/phase-4-closing.md` | issues, scout, prova de deploy e limpeza |

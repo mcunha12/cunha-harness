@@ -1,3 +1,5 @@
+import contextlib
+import io
 import json
 import os
 import sys
@@ -6,9 +8,15 @@ import unittest
 from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+FIXTURES = os.path.join(HERE, "fixtures")
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "scripts"))
 
 import devstate  # noqa: E402
+
+
+def _fixture_rows(name):
+    with open(os.path.join(FIXTURES, name)) as f:
+        return [json.loads(x) for x in f if x.strip()]
 
 
 class DevstateTest(unittest.TestCase):
@@ -99,6 +107,53 @@ class DevstateTest(unittest.TestCase):
         self.assertIn("duration_ms", devstate.cost_error(self.tmp, dict(ok, duration_ms=0)))
         devstate.append_jsonl(os.path.join(self.tmp, "costs.jsonl"), ok)
         self.assertIn("idêntica", devstate.cost_error(self.tmp, ok))
+
+    def _cost_cli(self, record):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(devstate.main(["devstate.py", "cost", self.tmp, json.dumps(record)]), 0)
+        return out.getvalue()
+
+    def _seed_costs(self, rows):
+        for row in rows:
+            devstate.append_jsonl(os.path.join(self.tmp, "costs.jsonl"), row)
+
+    def test_cost_warns_once_when_feature_crosses_token_budget(self):
+        rows = _fixture_rows("costs-ranking-fellowship.jsonl")
+        self._seed_costs(rows[:26])
+        warning = self._cost_cli(rows[26])
+        self.assertIn("AVISO teto de tokens", warning)
+        self.assertIn("6,9 M", warning)
+        for agent in ("review T4", "review T2", "review T1"):
+            self.assertIn(agent, warning)
+        self.assertEqual(self._cost_cli(rows[27]), "")
+
+    def test_cost_budget_comes_from_plan(self):
+        with open(os.path.join(self.tmp, "plan.json"), "w") as f:
+            json.dump({"budget_tokens": 10_000_000, "tasks": []}, f)
+        rows = _fixture_rows("costs-ranking-fellowship.jsonl")
+        self._seed_costs(rows[:26])
+        self.assertEqual(self._cost_cli(rows[26]), "")
+
+    def test_done_records_planned_versus_real(self):
+        with open(os.path.join(FIXTURES, "calibration-catalogo-telas-T2.json")) as f:
+            fx = json.load(f)
+        with open(os.path.join(self.tmp, "plan.json"), "w") as f:
+            json.dump({"tasks": [dict(fx["task"], repo="r")]}, f)
+        os.makedirs(os.path.join(self.tmp, "tasks", "T2"))
+        with open(os.path.join(self.tmp, "tasks", "T2", "result.json"), "w") as f:
+            json.dump({"status": "implemented", "files_changed": fx["files_changed"]}, f)
+        self._seed_costs(fx["costs"])
+        devstate._save(self.tmp, self.state)
+        devstate.main(["devstate.py", "task-status", self.tmp, "T2", "running"])
+        self.assertEqual(devstate.main(["devstate.py", "task-status", self.tmp, "T2", "done"]), 0)
+        rows = devstate._read_jsonl(os.path.join(self.tmp, "calibration.jsonl"))
+        self.assertEqual(len(rows), 1)
+        row = rows[0]
+        self.assertEqual((row["complexity"], row["complexity_real"]), (3, 5))
+        self.assertEqual((row["files_planned"], row["files_changed"], row["files_unplanned"]), (3, 25, []))
+        self.assertEqual((row["model"], row["model_final"], row["attempts"]), ("haiku", "haiku", 1))
+        self.assertEqual((row["tokens"], row["duration_ms"]), (193189, 388068))
 
 
 if __name__ == "__main__":

@@ -1,0 +1,87 @@
+# Telas (Fase 4)
+
+Entregável: um Artifact do tipo Design, em alta fidelidade e pronto para o dev. Ele traz todos os estados, erros e avisos de cada tela, cada fluxo nos 6 viewports, a capa e a página de componentes com seletor de estado. Os fluxos (passos numerados com legenda) são os storyboards.
+
+Pastas: `ROOT = <workspace>/canvas`, arquivos em `ROOT/project/`. QA em `<workspace>/qa/`.
+
+## 1. Criar o Artifact
+
+1. `Artifact` com `action: "quickstart"`, `intent: "design"`. O resultado traz o `type_url` do tipo Design. Sem o tipo Design no resultado: pare e avise o usuário.
+2. `Artifact` publish com esse `type_url`, `title: "<Iniciativa> — telas"`, `auto_open: "after_first_write"`. Leia as instruções que voltam. Grave a URL no `estado.md`.
+3. Uma vez por iniciativa, baixe o runtime para a QA local: `Artifact` read com `url` e `paths: ["artifact-type/dc-runtime.js"]`, sem `out_dir` (pasta fora da padrão é recusada). Copie o arquivo salvo para `<workspace>/qa/runtime/artifact-type/dc-runtime.js`.
+
+## 2. Coletar a UI real
+
+Dispare `prompts/ui-real.md` (Haiku). Ele grava `<workspace>/ui-real.md`: navegação, breakpoints, textos, tokens e componentes do design system de hoje. Pode rodar junto com o builder check.
+
+## 3. Escrever o brief
+
+Arquivo `<workspace>/brief.md`. Modelo completo: `references/exemplo-brief.md`. Seções:
+
+1. Formato `.dc.html`: copie a seção 1 de `references/dc-formato.md`, sem mudar.
+2. Sistema visual: tokens do `ui-real.md` (marca, neutros, feedback, tipografia, botão, input, checkbox, chip, etiqueta, banner, snackbar, modal, bottom sheet, skeleton). Só tokens e componentes do design system do produto.
+3. Viewports e layout: copie a seção 2 de `references/dc-formato.md`.
+4. Contrato do componente de casca (`Nav`): props, itens por papel, iniciais do avatar por papel.
+5. Dados fictícios: nomes, e-mails, iniciais (primeiro + último nome), grupos, contagens, datas. Uma tabela só, usada por todas as telas.
+6. Componentes, estados e textos: por componente, o dono (Agente A, B...), o layout por viewport e cada estado com o texto exato. Os estados saem da tabela "Estados e mensagens" do épico.
+7. Capa (`Main.dc.html`): título, "Telas prontas para desenvolvimento · <data>", "Como ler", "Fluxos" (F#, título, quem age), "Papéis" (a tabela de visibilidade do épico), "Viewports" com os breakpoints, "Tokens" com amostras.
+8. Cenário de stress (seção 6 abaixo).
+
+Regras anti-slop do brief: sem lorem ipsum, sem emoji, sem gradiente decorativo, sem card com borda colorida só à esquerda. Ícones do design system. Contraste de texto ≥ 4,5:1. Alvo de toque ≥ 44px no celular.
+
+## 4. Fluxos e pranchas
+
+1. Escreva `<workspace>/canvas/fluxos.json` a partir de §7 do épico:
+
+```json
+{
+ "titulo": "<Iniciativa> — telas",
+ "cor": "<cor de marca>",
+ "capa": {"w": 1440, "h": 1380},
+ "componentes": [{"nome": "Nav", "w": 375, "h": 64}, {"nome": "Lista", "w": 375, "h": 667}],
+ "fluxos": [
+  {"n": 1, "titulo": "Cadastrar professor novo", "passos": [
+   {"comp": "Lista", "estado": "default", "props": {}, "titulo": "Lista", "legenda": "Paula abre Professores e toca em Cadastrar professor."}
+  ]},
+  {"n": 9, "titulo": "Cenário de stress", "passos": [
+   {"comp": "Lista", "estado": "default", "props": {"carga": "stress"}, "titulo": "Lista / stress", "legenda": "Paula coordena 8 cursos e 18 turmas."}
+  ]}
+ ]
+}
+```
+
+   Cada passo é um componente num estado. Prop além do estado (`carga`, `papel`) vai em `props`. A legenda diz quem age e o que faz, com o nome fictício, em 1 ou 2 frases.
+2. Gere as pranchas e o índice: `python3 <skill>/scripts/canvas.py gerar <ROOT> <ROOT>/fluxos.json`.
+3. Rode de novo depois de mudar o `fluxos.json`. A capa e os componentes não são tocados.
+
+## 5. Agentes de UI
+
+1. Divida os componentes entre 3 e 4 agentes (`prompts/agente-ui.md`, Sonnet). Cada arquivo tem um dono só. O Agente A escreve o `Nav`. Um agente escreve a capa.
+2. Comece a Fase 4 enquanto o usuário responde as perguntas do builder check. Resposta que muda tela segue a Fase 3, passo 5, do `SKILL.md`.
+3. Quando todos voltarem: `python3 <skill>/scripts/canvas.py checar <ROOT>`, sem pipe (o `| tail` esconde o exit). Ele aponta hole com expressão, `dc-import` com `/>`, import de arquivo que não existe, prop com valor fora do enum e board fora do índice. Corrija até zero problemas.
+
+## 6. Cenário de stress (obrigatório, último fluxo)
+
+1. Componentes de lista e detalhe ganham a prop `carga`, enum `"normal"|"stress"`, padrão `"normal"`.
+2. Dados de stress: 8 ou mais grupos (cursos, produtos), 15 ou mais itens, vários grupos com 3 ou 4 itens, 1 grupo vazio, uma pessoa com nome e e-mail longos que aparece em 9 ou mais itens, e a pessoa com dois papéis quando o pedido tem papéis.
+3. Regras de excesso, decididas por mim e registradas no épico §7 ("Muitos <itens> (decisões minhas, telas no F<n>)"): limite de etiquetas por linha com "+N", corte com reticências, quebra em até 2 linhas, lista que rola com cabeçalho e rodapé fixos, só o primeiro grupo aberto, iniciais do avatar.
+4. Confira, depois do stress, um fluxo normal que usa os mesmos componentes: a prop nova não pode mudar o que já estava aprovado.
+
+## 7. QA local
+
+1. Nunca use depuração remota no Chrome do usuário (usuário, 18/11/2026). O render das pranchas é o script Playwright chumbado do passo 4, com Chrome headless próprio. Olhar uma tela ao vivo é no Claude in Chrome. Nunca abra janela nova, nunca feche aba que a QA não abriu e nunca limpe cookies no Chrome do usuário.
+2. Monte a pasta servida: `bash <skill>/scripts/preparar-qa.sh <ROOT> <workspace>/qa/site <workspace>/qa/runtime/artifact-type/dc-runtime.js`.
+3. Sirva atrás do portless (Node 24, `npm i -g portless`; proxy sem sudo: `portless proxy start --unprivileged`), com `run_in_background: true`: `cd <workspace>/qa/site && portless run --name produto-qa --no-worktree --port-var QA_PORT python3 <skill>/scripts/servir-qa.py`. A URL é `http://produto-qa.localhost` (`PORTLESS_PREFIX="" portless get produto-qa` confirma). Nunca fixe porta. O servidor manda `no-store`: o `http.server` puro deixa o Chrome renderizar componente velho. Sem portless: `PORTLESS=0`, e `QA_PORT` muda a porta (padrão 8766) no servidor e no roteiro.
+4. Renderize: `QA_URL=http://produto-qa.localhost /Library/Frameworks/Python.framework/Versions/3.13/bin/python3 <skill>/scripts/roteiro-canvas-pw.py <workspace>/qa/site <workspace>/qa/r<n> [filtro]`. Um PNG por prancha, no tamanho do índice. Filtro opcional: trechos de nome separados por vírgula (`F6,F9`, `F6-SE-retrato,Lista`). O roteiro sai com erro se o servidor não responder ou se o filtro não achar prancha, e marca falha no PNG fora do tamanho do índice. Grava também `medidas.json` na pasta de saída: por prancha e passo, texto cortado (sem reticências, fora da tela ou estourando caixa fixa), fonte menor que 11px, alvo menor que 44px (só nas pranchas `-SE-`) e contraste abaixo de 4,5:1 (3:1 em texto grande). A linha final traz a contagem por tipo. A medida vale mais que o olho: rótulo cortado passa despercebido num PNG.
+5. Rodada 1: dispare `prompts/qa-fix.md` (Sonnet), um agente por dono de arquivos, em paralelo. Passe a cada agente o `medidas.json` da rodada. Aceite o retorno só com a lista de PNGs abertos cobrindo os fluxos do agente. Faltou PNG: devolva ao agente a lista que falta (`SendMessage`).
+6. Rodada 2: rode o passo 2 e o passo 4 com o filtro dos fluxos e componentes corrigidos. Abra com Read os PNGs das telas mudadas e confira você mesmo os 6 viewports.
+7. Teto de 2 rodadas por lote. Depois da 2ª, só verificação: render filtrado da prancha corrigida, sem agente, gravado no `estado.md`. Render completo ou agente novo depois da 2ª é a 3ª rodada e precisa do usuário. Lote é o conjunto de telas de uma mesma leva de agentes de UI: o canvas inicial é um lote, o cenário de stress é outro, cada pedido de mudança do usuário é outro.
+8. Limite que sobrar entra na mensagem de entrega, em 1 linha cada.
+
+## 8. Publicar
+
+1. O `Artifact` só publica de dentro do working dir ou da scratchpad. Antes de cada publish, copie `<workspace>/canvas/project/` para `<scratchpad>/canvas-<slug>/project/`.
+2. Publish numa `url` que já existe, em sessão que não criou o Artifact: `Artifact` read só com a `url` (sem `path`) imediatamente antes. Sem essa leitura, o publish é recusado.
+3. `Artifact` publish com `url` do Artifact, `root: "<scratchpad>/canvas-<slug>"`, `file_path` com um dos arquivos de `project/` (o publish de Artifact de tipo exige um arquivo de dados) e `files` com cada `project/*.dc.html` mudado e `project/canvas.json`. Siga as instruções que o tipo devolveu na criação quando elas diferirem.
+4. Publique ao fim de cada rodada de QA, não a cada correção. Publicar não depende do usuário.
+5. A fonte durável é o `<workspace>/canvas/`. A cópia na scratchpad é descartável.

@@ -5,14 +5,17 @@ Roda quando a feature começa: `devstate.py phase <dir> planning`. Nunca roda an
 1. Revalidação. Cruze os arquivos que as features anteriores alteraram (`git diff --name-only` das branches delas) com o mapeamento desta feature. Com interseção, as decisões da spec que dependem desses arquivos voltam ao Marcelo.
 2. Branches. Crie `feat/<slug>` em cada repo a partir da base e registre em `state.json`.
 3. Baseline de falhas. Rode uma vez, na base, os testes da área que a feature toca (via `heavy_lock.sh`, workers limitados). Grave os que já falham: `devstate.py baseline <dir> '<json-list>'`. Task, testes finais e gate não reinvestigam essas falhas.
-4. Plano. Dispare 1 agente Opus `high` com `prompts/plan-feature.md`. Ele lê o código uma vez e grava `plan.json`, `plan.md` e o `steps.json` de cada task com UI. O baseline e o plano podem rodar na mesma mensagem.
+4. Plano. Dispare 1 agente com `prompts/plan-feature.md`. Ele lê o código uma vez e grava `plan.json`, `plan.md` e o `steps.json` de cada task com UI. O baseline e o plano podem rodar na mesma mensagem. Modelo:
+   - trilha curta: o mapeamento da Fase 1 cita até 5 arquivos num repo só e a spec não toca tema de risco 4 ou 5 (tabela abaixo). Plano em `sonnet` `medium`. Grave a decisão com o motivo;
+   - senão, `opus` `high`.
 5. Conferência. Leia o `plan.json`:
    - toda task toca um repo só;
    - `depends_on` cita só tasks anteriores na lista;
-   - toda task com `has_ui` tem `tasks/<id>/steps.json`.
+   - toda task com `has_ui` tem `tasks/<id>/steps.json`;
+   - plano da trilha curta sem task de risco 4 ou 5. Com uma, refaça o plano em `opus` `high` e grave a decisão.
 
    Erro: devolva ao mesmo agente (SendMessage) com a lista do que corrigir.
-6. `devstate.py phase <dir> execution`. A execução começa sem esperar aprovação. Ao Marcelo vai 1 linha: número de tasks, repos e o tipo de gate (lean ou full).
+6. `devstate.py phase <dir> execution`. A execução começa sem esperar aprovação. Ao Marcelo vai 1 linha: número de tasks, repos e o tipo de gate (curto, lean ou full).
 
 ## Notas do plano
 
@@ -34,6 +37,6 @@ Modelo da task (tabela da SKILL.md, seção 4):
 
 Review:
 
-- Alguma task com risco 4 ou 5: o gate é a `master-review` full. Senão, `--lean`.
+- Toda task com risco 1 ou 2: gate `curto` (`references/phase-3-execution.md`, seção 4). Maior risco 3: `lean`. Alguma task com risco 4 ou 5: `master-review` full.
 - Tema crítico ou de alta complexidade: o plano grava o override daquele tema (`high` ou `xhigh`) com o motivo. Exemplo: migration irreversível → `migrations:xhigh`; mudança de autorização → `seguranca:high`.
 - Scan da review: `low` só em diff pequeno sem tema crítico; senão `medium`.

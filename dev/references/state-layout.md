@@ -9,6 +9,7 @@
     plan.md           # Fase 2, uma seção por task
     decisions.jsonl   # uma decisão por linha
     costs.jsonl       # um registro por agente
+    calibration.jsonl # previsto x real, uma linha por task done
     tasks/<id>/steps.json, result.json
     final-tests/<repo>.md
     reviews/<repo>.md
@@ -24,6 +25,7 @@ Escrita sempre atômica (arquivo temporário + rename), pelo `devstate.py`.
 {
   "feature": "lembrete-aula",
   "gate": "lean",
+  "budget_tokens": 6800000,
   "deploy_check": {"api-bff": "curl -s https://…/health | grep <sha>"},
   "review": {"scan_effort": "medium",
              "overrides": {"migrations": {"effort": "xhigh", "motivo": "migration apaga coluna"}}},
@@ -37,7 +39,8 @@ Escrita sempre atômica (arquivo temporário + rename), pelo `devstate.py`.
 ```
 
 - Ordem da lista = ordem de execução. `depends_on` cita só tasks anteriores.
-- `gate`: `full` se alguma task tem risco 4 ou 5; senão `lean`.
+- `gate`: `curto` se toda task tem risco 1 ou 2; `lean` se o maior risco é 3; `full` se alguma task tem risco 4 ou 5.
+- `budget_tokens`: teto de tokens da feature para o aviso do `devstate.py cost`. Opcional; padrão 6.800.000.
 - `model` e `effort`: regras de `phase-2-planning.md`, "Notas do plano".
 - `review.overrides`: vira `--overrides tema:esforço` no gate.
 - `changes_behavior`: a task entra nos testes finais.
@@ -67,15 +70,16 @@ Escrita sempre atômica (arquivo temporário + rename), pelo `devstate.py`.
 
 - `decisions.jsonl`: `{"id": "D1", "text": "…", "origin": "fonte | código | resposta | orquestrador | impeccable", "at": "…"}`.
 - `costs.jsonl`: `{"agent_role": "task", "model": "haiku", "task": "T1", "tokens": 1234, "duration_ms": 5000}`. Use o uso de tokens da notificação do agente; sem ele, `tokens: null`.
+- `calibration.jsonl`: só o `task-status done` grava. `{"task": "T2", "model": "haiku", "effort": "medium", "model_final": "haiku", "complexity": 3, "complexity_real": 5, "risk": 2, "has_ui": false, "files_planned": 3, "files_changed": 25, "files_unplanned": [], "attempts": 1, "tokens": 193189, "duration_ms": 388068, "at": "…"}`. `complexity_real` sai da contagem de `files_changed` pela tabela "Notas do plano". `model_final` é o modelo da última linha de custo da task. Glob do plano conta como previsto.
 
 ## run.json (por repo)
 
 ```json
-{"start": "npm run dev", "url": "http://localhost:3000", "login": {"user": "teste@exemplo.com", "password_env": "DEV_LOGIN_PASSWORD"},
+{"start": "npm run dev", "url": "http://<app>.localhost", "login": {"user": "teste@exemplo.com", "password_env": "DEV_LOGIN_PASSWORD"},
  "backend": "api-bff da branch da feature ou URL de preprod"}
 ```
 
-Senha só por variável de ambiente.
+Senha só por variável de ambiente. O `start` roda atrás do portless (`"dev": "portless run <comando>"` no `package.json`) e a `url` é a do portless, sem porta (`references/regras-globais.md`, "Servidor local").
 
 ## Comandos do devstate.py
 

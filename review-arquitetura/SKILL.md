@@ -34,9 +34,10 @@ Cada item segue: sinal no código, impacto, correção típica.
 
 ### 4. Tamanho da solução
 
-- Sinal de excesso: abstração genérica com um caso de uso, camada de indireção sem segundo implementador, configuração para variações que ninguém pediu. Sinal de falta: regra crítica espalhada em handlers, script ad hoc onde o repo tem estrutura.
-- Impacto: excesso custa leitura e mudança; falta custa duplicação e bug.
-- Correção: o menor desenho que atende o requisito atual e o crescimento já previsto na spec.
+- Sinal de falta: regra crítica espalhada em handlers, script ad hoc onde o repo tem estrutura.
+- Impacto: falta custa duplicação e bug.
+- Correção: a estrutura que o repo já usa para o mesmo problema.
+- Excesso (abstração com um uso, indireção sem segundo implementador, configuração que ninguém pediu) é do review-escopo: só referencie via `handoffs`.
 
 ## Fora de escopo e dono
 
@@ -47,6 +48,7 @@ Cada item segue: sinal no código, impacto, correção típica.
 | Regra replicada | review-dry |
 | Shape de payload, breaking change | review-contratos |
 | N+1, índice, cache | review-queries |
+| Excesso de engenharia, comportamento fora do pedido | review-escopo |
 
 ## Processo
 
@@ -69,7 +71,6 @@ Standalone: mostre o markdown no final. Não altere código.
 - Segundo jeito de resolver um problema que o repo já resolve, sem decisão registrada.
 - Dependência nova pesada ou com superfície de segurança relevante sem ADR, havendo equivalente no repo.
 - Job ou processamento que não escala com o volume previsto na spec.
-- Abstração genérica com um único uso que o diff introduz em código central.
 
 **MINOR**
 - Organização de pasta que diverge do vizinho.

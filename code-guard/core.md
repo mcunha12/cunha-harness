@@ -62,4 +62,6 @@ Vale para todo código. Cada regra evita um BLOCKER ou MAJOR do especialista de 
 - [ARQ] Antes de criar padrão, componente, hook, util ou serviço, procure como o repo já resolve o mesmo problema e reutilize. — origem: review-arquitetura/conformidade
 - [LEG] Arquivo de componente acima de ~200 linhas se divide; util com responsabilidades distintas se divide por domínio. — origem: review-legibilidade/arquivo-extenso
 - [CTR] Remover, renomear ou mudar o tipo de campo consumido por outro repo é breaking change: ache os consumidores e mude produtor e consumidor juntos, ou use alias com janela de transição. — origem: review-contratos/CTR-BRK
+- [ESC] Entregue só o que o pedido cobre. Feature, opção, endpoint, campo ou refactor fora dele vai para outro MR. — origem: review-escopo/fora-do-pedido
+- [ESC] Sem interface, factory, generic, flag ou config para um único caso. Extraia quando o segundo caso real chegar. — origem: review-escopo/yagni
 - [MOD] Mudança local não altera comportamento global (estilo global, config compartilhada, util usado em todo o app) sem pedido explícito. — origem: review-modularidade/escopo
