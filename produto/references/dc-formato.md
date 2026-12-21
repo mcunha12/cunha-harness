@@ -1,4 +1,4 @@
-# Formato `.dc.html` e layout dos 6 viewports
+# Formato `.dc.html` e layout por dispositivo
 
 Copie as seções 1 e 2 desta página, sem mudar, para as seções 1 e 3 de todo brief de UI. Elas valem para qualquer produto. O canvas do Artifact do tipo Design lê só este formato.
 
@@ -55,14 +55,23 @@ class Component extends DCLogic {
 
 ## 2. Viewports e layout
 
-Seis viewports, todos obrigatórios: 375×667, 667×375, 768×1024, 1024×768, 720×1280, 1280×720.
+Dispositivos (usuário, 18/12/2026). As pranchas cobrem só as orientações que o produto comporta, gravadas no `estado.md` › Orientações:
+
+| Dispositivo | Retrato | Paisagem |
+|---|---|---|
+| iPhone SE | 375×667 | 667×375 |
+| iPhone 18 Pro Max | 440×956 | 956×440 |
+| Tablet baixa resolução | 768×1024 | 1024×768 |
+| Tablet alta resolução | 1024×1366 | 1366×1024 |
+| Desktop baixa resolução | 720×1280 | 1280×720 |
+| Desktop alta resolução | 1080×1920 | 1920×1080 |
 
 Breakpoints (hipótese registrada no épico):
 - `w < 768` = celular (`isMobile`): barra inferior fixa de 64px; padding do conteúdo 16px; título 20px.
 - `768 ≤ w < 1024` = tablet (`isTablet`): barra inferior fixa de 80px; padding 24px.
 - `w ≥ 1024` = desktop (`isDesktop`): trilho lateral fixo de 96px à esquerda; padding 40px; conteúdo com max-width 1200px.
 - Paisagem de celular (667×375) usa o layout de celular: a área útil é só 311px de altura. Mostre o que cabe.
-- O viewport 720×1280 (Desktop retrato) tem `w < 768` e usa o layout de celular. É o esperado: a regra é a largura.
+- A regra é a largura. Por isso o iPhone 18 Pro Max em paisagem (956×440) usa o layout de tablet, o tablet alta resolução em retrato (1024×1366) usa o de desktop, e o desktop baixa resolução em retrato (720×1280) usa o de celular.
 
 Cada tela tem altura fixa `h` com `overflow: hidden`, como um viewport real. Quando o elemento que o estado mostra (erro, banner, linha nova) ficaria abaixo da dobra naquele viewport, desloque o conteúdo rolável para cima (`transform: translateY(-Npx)` no miolo, calculado em `renderVals()` por viewport) como se a pessoa tivesse rolado. Barra inferior, trilho, rodapé fixo de modal e snackbar ficam fixos.
 

@@ -31,6 +31,7 @@ O entregável é documentação de produto pronta para o dev, em quatro peças: 
 | Comando | Efeito |
 |---|---|
 | `/produto <pedido, link do Notion ou arquivo>` | Abre a iniciativa e roda as fases 1 a 6. |
+| `/produto <pedido 1> ; <pedido 2> ; ...` | Várias iniciativas em paralelo, 1 worker por iniciativa (seção 7). |
 | `/produto <link do Artifact> [instrução]` | Lote pós-entrega da iniciativa dona do Artifact (seção 4, "Lote pós-entrega"). |
 | `/produto` | Lista as iniciativas em `~/.claude/produto/`: fase, card, Artifact. |
 | `/produto resume <slug> [instrução]` | Lê `estado.md` e continua da fase gravada. Com instrução, aplica a instrução primeiro. |
@@ -56,6 +57,8 @@ Modelo do `estado.md`:
 # <Iniciativa>
 Fase: <1 a 6 | entregue | entregue · lote <n> em curso>
 Card: <url do Notion> · Artifact: <url> · Repos: <lista>
+Orientações: celular <retrato, paisagem>; tablet <...>; desktop <...>
+Direção (Impeccable): Produto <...>; Caráter <...>; Mundo <...>; Momentos <...>; Assinatura <...>
 ## Decisões do usuário
 - <dd/mm, fuso local>: <decisão>
 ## Glossário
@@ -165,7 +168,19 @@ Roda logo depois da última rodada de QA, sem esperar aprovação do usuário. I
 
 | Trabalho | Agente |
 |---|---|
+| Brainstorm (Fase 2) | a sessão principal, `opus`, `medium` (frontmatter) |
 | Mapa dos repos, UI real | `haiku`, `medium` |
 | Builder check | `opus`, `medium` |
-| Agentes de UI, QA e correção | `sonnet`, `medium` |
-| Escalar UI depois de 1 falha | `opus`, `low` |
+| Agentes de UI, QA e correção (Fase 4) | `opus`, `medium` (usuário, 18/12/2026) |
+| Escalar UI depois de 1 falha | `opus`, `high` |
+
+## 7. Várias iniciativas em paralelo
+
+A sessão que recebe o pedido é o despachante. Ela não roda fase nenhuma.
+
+1. Separe o pedido em iniciativas. Uma iniciativa por card, PRD ou pedido independente.
+2. Rode `python3 ~/.claude/recurso/recurso.py worker`. O campo `livres` diz quantos workers cabem agora, no pior caso: todo build, QA e sessão Claude que já roda cresce até o pico medido, e 1 GB fica para o sistema (usuário, 18/12/2026). Limite de CPU: 1 worker por core, `cores − 2` no total, contando as sessões abertas. Swap acima de 6 GB zera as vagas.
+3. Dispare `min(livres, iniciativas)` workers, 1 por iniciativa, com `delegate_task` (`model` `opus`, `effort` `medium`). O `task` de cada um é `/produto <pedido da iniciativa>`. O worker roda as fases 1 a 6 sozinho, no workspace da iniciativa, com os próprios subagentes.
+4. O usuário responde os lotes de perguntas de cada worker na thread dele.
+5. Iniciativa que não coube fica na fila. A cada worker que termina, rode `recurso.py worker` de novo e dispare a próxima. Sem vaga e sem worker rodando: diga ao usuário o `motivo` do JSON em 1 linha.
+6. Ao usuário, 1 linha por worker: iniciativa e link da thread. No fim, a tabela iniciativa → card → Artifact → fase.

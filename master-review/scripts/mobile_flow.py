@@ -22,7 +22,22 @@ DEVICES = {
                "ua": "Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) "
                      "Version/17.0 Mobile/15E148 Safari/604.1"},
     "desktop": {"width": 1280, "height": 720, "dpr": 1, "mobile": False, "ua": None},
+    "iphone-pro-max": {"width": 440, "height": 956, "dpr": 3, "mobile": True,
+                       "ua": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 "
+                             "(KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1"},
+    "tablet-alta": {"width": 1024, "height": 1366, "dpr": 2, "mobile": True,
+                    "ua": "Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) "
+                          "Version/17.0 Mobile/15E148 Safari/604.1"},
+    "desktop-alta": {"width": 1920, "height": 1080, "dpr": 1, "mobile": False, "ua": None},
 }
+
+
+def orientar(spec, orientacao):
+    # Celular e tablet nascem em retrato e desktop em paisagem; a outra orientação troca largura e altura.
+    natural = "paisagem" if spec["width"] > spec["height"] else "retrato"
+    if orientacao in (None, natural):
+        return spec
+    return {**spec, "width": spec["height"], "height": spec["width"]}
 
 
 class WebSocket:
@@ -202,9 +217,9 @@ def _run_step(page, out, step):
     return {**step, "ok": True}
 
 
-def run(url, out, device, steps):
+def run(url, out, device, steps, orientacao=None):
     os.makedirs(out, exist_ok=True)
-    spec = DEVICES[device]
+    spec = orientar(DEVICES[device], orientacao)
     proc, profile, port = launch_chrome()
     ws = None
     try:
@@ -219,7 +234,7 @@ def run(url, out, device, steps):
         page.call("Page.navigate", url=url)
         page.wait_event("Page.loadEventFired")
         results = [run_step(page, out, s) for s in (steps or [{"shot": "inicial"}])]
-        report = {"device": device, "url": url,
+        report = {"device": device, "orientacao": "paisagem" if spec["width"] > spec["height"] else "retrato", "url": url,
                   "viewport": {"width": spec["width"], "height": spec["height"], "dpr": spec["dpr"]},
                   "scroll_width": page.evaluate("document.documentElement.scrollWidth"), "steps": results}
     finally:
@@ -241,13 +256,14 @@ def main(argv=None):
     parser.add_argument("--url", required=True)
     parser.add_argument("--out", required=True)
     parser.add_argument("--device", choices=sorted(DEVICES), default="iphone-se")
+    parser.add_argument("--orientacao", choices=["retrato", "paisagem"])
     parser.add_argument("--steps")
     args = parser.parse_args(argv)
     steps = None
     if args.steps:
         with open(args.steps) as f:
             steps = json.load(f)
-    report = run(args.url, args.out, args.device, steps)
+    report = run(args.url, args.out, args.device, steps, args.orientacao)
     print(json.dumps({"scroll_width": report["scroll_width"], "viewport": report["viewport"]}))
     return 0
 

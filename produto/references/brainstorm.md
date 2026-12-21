@@ -7,9 +7,9 @@ A sessão principal conduz, na conversa. O objetivo é descobrir o que o usuári
 ## 1. Regras da conversa
 
 1. Roda em todo `/produto <pedido>`, mesmo com pedido completo. Pedido completo vira playback para o usuário confirmar. Pula só se o usuário pedir; grave isso no `estado.md`.
-2. A primeira mensagem tem: como entendi o pedido; como o código funciona hoje, com os fatos dos agentes da Fase 1; o que o pedido muda nisso; 1 pergunta.
+2. A primeira mensagem tem: como entendi o pedido; como o código funciona hoje, com os fatos dos agentes da Fase 1; o que o pedido muda nisso; o lote de perguntas.
 3. Sem a mensagem que oferece pular as perguntas.
-4. Cada mensagem termina com 1 pergunta, numa frase, sem lista de exemplos de resposta.
+4. Perguntas em lote, para interromper o usuário o mínimo de vezes (usuário, 18/12/2026). Cada mensagem leva todas as perguntas abertas que não dependem de outra resposta, numeradas, a mais importante primeiro. Pergunta que depende de uma resposta pendente vai para o lote seguinte. Cada pergunta numa frase, sem lista de exemplos de resposta.
 5. Pergunta aberta primeiro, ancorada num caso real: "Me conta a última vez que...", "Se só desse para fazer uma dessas bem, qual?". Menu de opções só quando o usuário travar ou pedir palpite.
 6. Palpite que ele corrige vale mais que pergunta: "Meu palpite: X te incomoda por causa de Y?". Todo palpite vai marcado como palpite.
 7. Pense largo em privado: gere várias ideias e descarte as fracas antes de propor. Mostre a comparação só quando ajuda a decidir.
@@ -23,14 +23,15 @@ Território, não roteiro. Nunca leia os itens como perguntas.
 | Objetivo | o que é, por que agora, como o usuário sabe que deu certo |
 | Regras de negócio | cada regra com quem, quando, limite e exceção; conflito entre fontes resolvido |
 | Pontas soltas | estado vazio, erro, permissão, dado faltando ou sujo, legado, migração, concorrência, o que acontece com o que já existe |
-| Prioridade de tela | mobile, tablet ou desktop primeiro, decidido pelo usuário; toda tela tem versão retrato e paisagem |
-| Propostas de UI | 2 a 4 opções por tela tocada, uma escolhida pelo usuário no navegador |
+| Prioridade de tela | celular, tablet ou desktop primeiro, decidido pelo usuário |
+| Orientações | por tipo de dispositivo (celular, tablet, desktop), quais orientações o produto comporta: retrato, paisagem ou as duas. Entra no primeiro lote de perguntas e vai para o `estado.md` › Orientações |
+| Propostas de UI | uma opção por solução diferente, por tela tocada, passadas pelo Impeccable, uma escolhida pelo usuário no navegador |
 | Referências | o que ele viu em outro lugar e gostou ou odiou |
 | Fora do escopo | o que fica de fora e o que seria falha mesmo funcionando |
 
 ## 3. Playback
 
-Assim que uma parte estiver clara, descreva de volta em 200 a 300 palavras e volte às perguntas da parte seguinte. Playback e perguntas alternam a conversa inteira. Só o que o usuário disse entra como dele. Termine cada playback perguntando o que está errado ou faltando. Playback de tela vai com o mockup ao lado.
+Assim que uma parte estiver clara, descreva de volta em 200 a 300 palavras. Cada mensagem leva o playback do que fechou e o lote de perguntas do que falta. Só o que o usuário disse entra como dele. Termine cada playback perguntando o que está errado ou faltando. Playback de tela vai com o mockup ao lado.
 
 ## 4. Companion visual (mockups no localhost)
 
@@ -51,22 +52,34 @@ Loop por tela:
 
 1. Escreva um arquivo novo em `screen_dir` com a ferramenta Write, nome semântico (`cadastro.html`, `cadastro-v2.html`). Nunca reuse nome.
 2. Escreva fragmento, sem `<html>`: o servidor aplica o template. Opções com `<div class="options">` e `<div class="option" data-choice="a" onclick="toggleSelect(this)">`. Mockup grande com `<div class="cards">` e `class="card"`. Lado a lado com `class="split"`. Classes completas em `scripts/companion/frame-template.html`.
-3. Cada tela traz a pergunta no topo e 2 a 4 opções.
+3. Cada tela traz a pergunta no topo e as opções. Lote com várias perguntas visuais: uma tela só, uma seção por pergunta, cada seção com o próprio `<div class="options">` e `data-choice` prefixado pelo número da pergunta (`p1-a`, `p2-c`).
 4. No chat: a `url`, 1 linha do que está na tela e o pedido para clicar na opção e responder no terminal. Termine o turno.
-5. No turno seguinte, leia `<state_dir>/events` (JSONL de cliques; o último `choice` é a escolha) e junte com o texto do usuário. Nunca faça poll desse arquivo.
+5. No turno seguinte, leia `<state_dir>/events` (JSONL de cliques; o último `choice` de cada prefixo é a escolha daquela pergunta) e junte com o texto do usuário. Nunca faça poll desse arquivo.
 6. Feedback que muda a tela gera nova versão. Avance só com a tela validada.
 7. Ao voltar para o texto, grave `waiting.html` com `<p class="subtitle">Continuando no terminal...</p>`.
 8. No fim da Fase 2: `bash <skill>/scripts/companion/stop-server.sh <pasta que contém o state_dir>`.
 
-### Propostas de UI
+### Propostas de UI com Impeccable
 
-1. 2 a 4 opções por tela, retrato e paisagem lado a lado (`class="split"`), no tamanho prioritário.
-2. Só tokens e componentes do design system de hoje, levantados na Fase 1. Conteúdo real do domínio, sem lorem ipsum.
-3. A opção escolhida entra no épico §7 e no brief da Fase 4.
+Toda opção de UI passa pelo Impeccable antes de ir ao navegador (usuário, 18/12/2026). A CLI é `~/.claude/skills/impeccable/scripts/impeccable`.
+
+1. Uma opção por solução diferente, sem teto de quantidade. Duas opções em que uma é a outra mais evoluída viram uma só: mostre a mais evoluída. Cada opção aparece no dispositivo prioritário, nas orientações que o produto comporta, lado a lado (`class="split"`).
+2. Carregue a skill `impeccable`. Rode `impeccable context --target <rota ou arquivo>` uma vez por tela, com o cwd no repo clonado na Fase 1. Sem repo, rode sem `--target`.
+3. Monte o brief da tela pelo `~/.claude/skills/impeccable/reference/shape.md`: 3 a 5 itens (job, modo da tela, estados, hierarquia, o que não muda). As perguntas do `shape` entram no lote de perguntas, sem rodada própria.
+4. Escreva as 5 linhas de direção (`~/.claude/skills/dev/references/unslop.md`):
+   - Produto: o que faz e para quem, em 1 frase.
+   - Caráter: 2 a 3 palavras concretas. Proibido "clean", "moderno", "elegante", "minimalista", "premium".
+   - Mundo: o lugar ou material de onde o produto vem. Define o tom dos neutros, o acento e o visual.
+   - Momentos: os 1 ou 2 pontos onde a tela ganha cor e detalhe.
+   - Assinatura: 1 detalhe que só esse produto teria, usado sempre igual.
+   Produto com marca real mantém a marca e monta a direção em volta dela. A direção vale para a iniciativa inteira: escreva uma vez e grave no `estado.md`.
+5. Leia `~/.claude/skills/impeccable/reference/craft-floor.md` antes do mockup. Só tokens e componentes do design system de hoje, levantados na Fase 1. Conteúdo real do domínio, sem lorem ipsum.
+6. Rode `impeccable detect <arquivo do mockup>` até zerar os achados. Achado que é decisão do design system fica, com o motivo em 1 linha.
+7. A opção escolhida, o brief da tela e a direção entram no épico §7 e no brief da Fase 4.
 
 ## 5. Tamanho
 
-Feche cedo com o usuário o tamanho do entregável de telas: Artifact de alta fidelidade com todos os estados, erros e avisos, nos 6 viewports. Diga em 1 linha. O usuário pode mudar.
+Feche cedo com o usuário o tamanho do entregável de telas: Artifact de alta fidelidade com todos os estados, erros e avisos, nos 6 dispositivos (`references/dc-formato.md` §2), nas orientações que o produto comporta. Diga em 1 linha. O usuário pode mudar.
 
 ## 6. Abordagens
 

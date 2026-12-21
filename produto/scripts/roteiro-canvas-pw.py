@@ -29,7 +29,7 @@ with sync_playwright() as p:
             pag.goto(f"{base}/{nome}")
             pag.wait_for_function("document.fonts && document.fonts.status==='loaded' && document.body.innerText.length>20", timeout=10000)
             pag.screenshot(path=png)
-            achados = {k: v for k, v in pag.evaluate(MEDIR, "-SE-" in nome).items() if v}
+            achados = {k: v for k, v in pag.evaluate(MEDIR, "-SE-" in nome or "-ProMax-" in nome).items() if v}
             if achados: medidas[nome] = achados
             if tamanho(png) == (w, h):
                 ok += 1

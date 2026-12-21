@@ -2,10 +2,17 @@ import datetime, json, math, pathlib, re, sys
 
 VPS = [("SE-retrato", 375, 667, "SE retrato", "iPhone SE retrato"),
        ("SE-paisagem", 667, 375, "SE paisagem", "iPhone SE paisagem"),
-       ("Tablet-retrato", 768, 1024, "Tablet retrato", "Tablet retrato"),
-       ("Tablet-paisagem", 1024, 768, "Tablet paisagem", "Tablet paisagem"),
-       ("Desktop-retrato", 720, 1280, "Desktop retrato", "Desktop retrato"),
-       ("Desktop-paisagem", 1280, 720, "Desktop paisagem", "Desktop paisagem")]
+       ("ProMax-retrato", 440, 956, "Pro Max retrato", "iPhone 18 Pro Max retrato"),
+       ("ProMax-paisagem", 956, 440, "Pro Max paisagem", "iPhone 18 Pro Max paisagem"),
+       ("TabletBaixa-retrato", 768, 1024, "Tablet baixa retrato", "Tablet baixa resolução retrato"),
+       ("TabletBaixa-paisagem", 1024, 768, "Tablet baixa paisagem", "Tablet baixa resolução paisagem"),
+       ("TabletAlta-retrato", 1024, 1366, "Tablet alta retrato", "Tablet alta resolução retrato"),
+       ("TabletAlta-paisagem", 1366, 1024, "Tablet alta paisagem", "Tablet alta resolução paisagem"),
+       ("DesktopBaixa-retrato", 720, 1280, "Desktop baixa retrato", "Desktop baixa resolução retrato"),
+       ("DesktopBaixa-paisagem", 1280, 720, "Desktop baixa paisagem", "Desktop baixa resolução paisagem"),
+       ("DesktopAlta-retrato", 1080, 1920, "Desktop alta retrato", "Desktop alta resolução retrato"),
+       ("DesktopAlta-paisagem", 1920, 1080, "Desktop alta paisagem", "Desktop alta resolução paisagem")]
+CLASSE = {"SE": "celular", "ProMax": "celular", "TabletBaixa": "tablet", "TabletAlta": "tablet", "DesktopBaixa": "desktop", "DesktopAlta": "desktop"}
 FONTES = ('<link rel="preconnect" href="https://fonts.googleapis.com">\n'
           '<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0..1,0&display=block" rel="stylesheet">')
 USO = "uso: canvas.py gerar <root> <fluxos.json> | canvas.py checar <root>"
@@ -62,6 +69,11 @@ class Component extends DCLogic {{
 '''
 
 
+def comporta(key, orientacoes):
+    disp, orient = key.rsplit("-", 1)
+    return orientacoes is None or orient in orientacoes.get(CLASSE.get(disp, ""), [])
+
+
 def gerar(root, spec_path):
     spec = json.load(open(spec_path))
     proj = pathlib.Path(root) / "project"
@@ -75,7 +87,8 @@ def gerar(root, spec_path):
         n, passos = f["n"], f["passos"]
         pages.append({"id": f"f{n}", "name": f"{n} · {f['titulo']}"})
         y = 0
-        for key, fw, fh, curto, longo in [v for v in VPS if v[0] in spec.get("viewports", [v[0] for v in VPS])]:
+        vps = [tuple(v) for v in spec["vps"]] if "vps" in spec else VPS  # extensão: tamanhos do side panel
+        for key, fw, fh, curto, longo in [v for v in vps if v[0] in spec.get("viewports", [v[0] for v in vps]) and comporta(v[0], spec.get("orientacoes"))]:
             nome = f"F{n}-{key}.dc.html"
             (proj / nome).write_text(prancha(n, curto, fw, fh, passos, cor))
             W, H = tamanho(len(passos), fw, fh)
@@ -95,7 +108,7 @@ def gerar(root, spec_path):
            "launch": {"view": "canvas", "page": "capa"}, "pages": pages, "boards": boards,
            "order": order, "notes": notes, "designSystems": []}
     (proj / "canvas.json").write_text(json.dumps(idx, ensure_ascii=False, indent=1))
-    print(json.dumps({"fluxos": len(spec["fluxos"]), "pranchas": len(spec["fluxos"]) * 6, "boards": len(boards)}))
+    print(json.dumps({"fluxos": len(spec["fluxos"]), "pranchas": sum(1 for b in boards.values() if b["page"].startswith("f")), "boards": len(boards)}))
 
 
 def props_do(arquivo):

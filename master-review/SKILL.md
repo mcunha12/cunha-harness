@@ -1,6 +1,6 @@
 ---
 name: master-review
-description: Orquestra o swarm de code review. Escolhe os especialistas review-* que se aplicam ao diff, roda todos em paralelo (scan em Haiku), deduplica, verifica cada BLOCKER/MAJOR em Opus, cataloga as tasks e dispara agents de correção (Sonnet high para BLOCKER/MAJOR, conferidos por Opus high), sem commitar. Use com /master-review ou ao pedir "revisão completa", "roda todos os revisores", "master review desse MR". Para um tema só, use o especialista direto (/review-seguranca etc.).
+description: Orquestra o swarm de code review. Escolhe os especialistas review-* que se aplicam ao diff, roda todos em paralelo (scan em Haiku), deduplica, verifica cada BLOCKER/MAJOR em Opus, cataloga as tasks e dispara agents de correção (Sonnet medium para BLOCKER/MAJOR, conferidos por Opus high), sem commitar. Use com /master-review ou ao pedir "revisão completa", "roda todos os revisores", "master review desse MR". Para um tema só, use o especialista direto (/review-seguranca etc.).
 argument-hint: "[--curto] [--lean] [--roast] [--overrides tema:esforço,...] [--scan-effort low|medium] [--base <branch>] [--path <glob>] [--full] [--only a,b] [--skip a,b] [--severity MAJOR] [--report-only] [--uncommitted] [--mr <id>] [--post]"
 model: opus
 effort: medium
@@ -134,7 +134,7 @@ roast: `model: "haiku"`, `effort: "medium"`. O context packet vai sem `conventio
 
 Diff com mais de ~1.500 linhas: fatie por grupos de arquivos coesos (mesmo diretório/feature) e dispare um subagent por fatia do mesmo especialista. O teto é 20 subagents simultâneos. Acima disso, rode em ondas.
 
-front e a11y: acrescente ao prompt "Viewports de referência: iPhone SE (375×667), depois tablet (768×1024) e desktop (1280×720). Avalie layout, overflow, texto cortado e alvos de toque em cada um. Qualquer render no navegador é headless."
+front e a11y: acrescente ao prompt "Viewports de referência, nesta ordem: iPhone SE (375×667), iPhone 18 Pro Max (440×956), tablet baixa resolução (768×1024), tablet alta resolução (1024×1366), desktop baixa resolução (1280×720) e desktop alta resolução (1920×1080), nas orientações que o produto comporta (a spec diz quais; sem spec, retrato e paisagem). Avalie layout, overflow, texto cortado e alvos de toque em cada um. Qualquer render no navegador é headless."
 
 test-audit: dispare um subagent `model: "haiku"`, `effort: "medium"` que carrega a skill `test-audit` e roda o **Mode B (conference gate)** só em modo leitura: itens 1, 3 e 4 (ordem dos commits, fixtures com PII, classificação de cada teste adicionado ou alterado). Chamado pelo /dev, o item 1 fica fora: no /dev os testes entram no fim da feature, depois do código. Ele não roda testes e não edita. O resultado passa pelo adapter de `references/test-audit-adapter.md`.
 
@@ -174,28 +174,29 @@ BLOCKER exige nível 4 ou mais. Abaixo disso, escreva o script curto que prova o
 
 ### 8b. Revisão visual em celular (obrigatória com UI no diff)
 
-Diff com componente, página ou estilo: o orquestrador sobe o app (comando, URL e login de `~/.claude/dev/repos/<repo>/run.json` quando existir) e percorre cada tela alterada pelo fluxo real de cliques, primeiro no iPhone SE, depois tablet, depois desktop. Build, servidor e navegador rodam dentro de um único `~/.claude/skills/dev/scripts/heavy_lock.sh --kind qa bash -c '…'`, que derruba o servidor no fim: 1 QA por vez na máquina. Chamado pelo /dev, o QA é o runner Playwright do repo, com a lista de checks de `tasks/*/steps.json` e as regras do "Fast QA" de `~/.claude/skills/dev/references/regras-globais.md` (plano e eventos em `qa_events.py`, causa `app`, `roteiro` ou `carga` com retest solo, `devstate.py qa-round <dir> gate` a cada rodada). Fora do /dev, em repo sem runner Playwright, use o `mobile_flow.py`:
+Diff com componente, página ou estilo: o orquestrador sobe o app (comando, URL e login de `~/.claude/dev/repos/<repo>/run.json` quando existir) e percorre cada tela alterada pelo fluxo real de cliques, nos 6 aparelhos, nas orientações que o produto comporta (`~/.claude/skills/dev/references/regras-globais.md`, seção 4): celular, depois tablet, depois desktop, retrato primeiro. Build, servidor e navegador rodam dentro de um único `~/.claude/skills/dev/scripts/heavy_lock.sh --kind qa bash -c '…'`, que derruba o servidor no fim: 1 QA por vez na máquina. Chamado pelo /dev, o QA é o runner Playwright do repo, com a lista de checks de `tasks/*/steps.json` e as regras do "Fast QA" de `~/.claude/skills/dev/references/regras-globais.md` (plano e eventos em `qa_events.py`, causa `app`, `roteiro` ou `carga` com retest solo, `devstate.py qa-round <dir> gate` a cada rodada). Fora do /dev, em repo sem runner Playwright, use o `mobile_flow.py`:
 
 ```bash
 python3 ~/.claude/skills/master-review/scripts/mobile_flow.py --url <url> --out <run>/shots/iphone-se --device iphone-se --steps <steps.json>
 python3 ~/.claude/skills/master-review/scripts/mobile_flow.py --url <url> --out <run>/shots/tablet --device tablet --steps <steps.json>
 python3 ~/.claude/skills/master-review/scripts/mobile_flow.py --url <url> --out <run>/shots/desktop --device desktop --steps <steps.json>
+# mesmo comando para iphone-pro-max, tablet-alta e desktop-alta; --orientacao paisagem|retrato para a outra orientação
 ```
 
-No `mobile_flow.py`, `steps.json` descreve o fluxo: `{"click": css}`, `{"type": [css, texto]}`, `{"wait": css | ms}`, `{"text": css}`, `{"shot": nome}` (`"full": true` para página inteira). Nunca use `--window-size=375` do Chrome: o headless não abre janela abaixo de 500 px e o print sai como layout de 500 px cortado. O `mobile_flow.py` emula o aparelho pelo protocolo do Chrome (iPhone SE 375×667, DPR 2, toque; tablet 768×1024, DPR 2, toque e UA de iPad; desktop 1280×720, DPR 1).
+No `mobile_flow.py`, `steps.json` descreve o fluxo: `{"click": css}`, `{"type": [css, texto]}`, `{"wait": css | ms}`, `{"text": css}`, `{"shot": nome}` (`"full": true` para página inteira). Nunca use `--window-size=375` do Chrome: o headless não abre janela abaixo de 500 px e o print sai como layout de 500 px cortado. O `mobile_flow.py` emula o aparelho pelo protocolo do Chrome (iPhone SE 375×667 e iPhone 18 Pro Max 440×956, toque e UA de iPhone; tablet 768×1024 e tablet-alta 1024×1366, toque e UA de iPad; desktop 1280×720 e desktop-alta 1920×1080, DPR 1). Celular e tablet nascem em retrato e desktop em paisagem; `--orientacao` troca.
 
 QA rápido (03/11/2026, Marcelo; regra completa em `~/.claude/skills/dev/references/regras-globais.md`, "Fast QA"). QA exploratório por agente levou de 12 a 40 min por caso:
 - Sirva um build de produção (`next build` + `next start`), nunca `next dev`. Um build por lote de correções.
 - O fluxo de cada tela é um roteiro `agent-browser` numa aba do Chrome que o Marcelo já tem aberto (no /dev) ou `steps.json` do `mobile_flow.py` (fora do /dev) que imprime métricas e ok/falha por passo. O agente de QA roda o script; não explora clicando.
 - Teto por check = `teto_s` do plano, padrão 30 s; espera interna ≤ 10 s; em falha, print, `agent-browser errors` e `console`, e segue.
-- Fluxo completo em 375×667 e 667×375 (ou no tamanho prioritário da spec); nos outros 4 viewports, só o print das telas alteradas, sem luta.
+- Fluxo completo no aparelho prioritário da spec, nas orientações que o produto comporta (padrão iPhone SE, 375×667 e 667×375); nos outros aparelhos e orientações, só o print das telas alteradas, sem luta.
 - Meça o "antes" uma vez e guarde. Não troque de commit no meio do QA.
 - Versione os scripts no repo (pasta do `run.json` ou do `CLAUDE.md` do repo; padrão `<repo>/.claude/qa/`), nunca no scratchpad.
 - Um Chrome de QA (`qa_chrome.sh up`, uma aba por vez, host `127.0.0.1`) e um servidor por vez; build reaproveitado até o código do app mudar; banco PGlite em memória ou `PGLITE_DIR` novo; sem typecheck ou build durante o QA. Não use `timeout` no macOS.
 
 Teto de 3 rodadas de QA por gate (task e lote do /dev: 2), contadas no campo `rodadas` de `gate-qa.json` e por `devstate.py qa-round`. Rodada de QA do gate e rodada de QA da master-review somam no mesmo contador. Na quarta falha, pare e mostre ao Marcelo cada passo que falha, marcado como `app`, `roteiro` ou `carga`. `devstate.py gate-status <dir> final passed` recusa `rodadas` acima de 3.
 
-Leia cada print. `report.json` com `scroll_width` acima da largura é rolagem horizontal: achado `front`. Defeito visual vira achado `front` ou `a11y`, com o print e o viewport. Com `--lean`, fluxo inteiro só no iPhone SE em portrait e landscape (375×667 e 667×375). Chamado pelo /dev, o `--lean` segue o "Fast QA" do `~/.claude/CLAUDE.md`: fluxo inteiro nesses 2 viewports e print das telas alteradas nos outros 4. Sem navegador disponível, o relatório registra "revisão visual pendente: <telas>" e o veredito não passa de **APROVAR COM RESSALVAS**. Chamado pelo /dev, revisão visual pendente bloqueia o gate final.
+Leia cada print. `report.json` com `scroll_width` acima da largura é rolagem horizontal: achado `front`. Defeito visual vira achado `front` ou `a11y`, com o print e o viewport. Com `--lean`, fluxo inteiro só no aparelho prioritário, nas orientações que o produto comporta (padrão iPhone SE, 375×667 e 667×375). Chamado pelo /dev, o `--lean` segue o "Fast QA" do `~/.claude/CLAUDE.md`: fluxo inteiro nesse aparelho e print das telas alteradas nos outros aparelhos e orientações. Sem navegador disponível, o relatório registra "revisão visual pendente: <telas>" e o veredito não passa de **APROVAR COM RESSALVAS**. Chamado pelo /dev, revisão visual pendente bloqueia o gate final.
 
 ### 8c. UX
 
