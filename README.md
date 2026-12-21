@@ -33,6 +33,13 @@ Flags: `--sem-deps` pula as 3. `--sem-impeccable` pula só o Impeccable. Para at
 | `code-guard` | A master-review como diretriz de escrita, usada durante a implementação. Aprende com erros repetidos. |
 | `review-*` | Especialistas da master-review, um tema cada. |
 | `test-audit` | Spec e testes antes do código; gate de conferência antes do MR. |
+| `qwen4-coder` | Ativa, delega código e desativa sob demanda o modelo local Qwen4-35B-A3B via engine `engines/qwen4-llama`. |
+
+## Módulos de engine
+
+| Módulo | O que faz |
+|---|---|
+| `engines/qwen4-llama` | Build customizado do `llama.cpp` (Zen 3 + Vulkan), download automatizado do `Qwen4-35B-A3B-GGUF` e controlador sob demanda (`start`/`stop`/`status`/`ask`/`bench`) com perfis `32gb` e `48gb`. |
 
 ## Dados fora do repo
 
