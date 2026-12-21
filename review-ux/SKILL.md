@@ -1,6 +1,6 @@
 ---
 name: review-ux
-description: Revisa usabilidade de um diff de UI (UX) pela lente Caminho A→B - quanto a tela aumenta o caminho do usuário até o job to be done - com um framework que junta Nielsen, Shneiderman, Norman e as heurísticas SMART de Joyce e Lilley. Sempre a partir do fluxo real de cliques em três telas: iPhone SE (375×667), depois tablet (768×1024) e desktop (1280×720). Acione em "revisa a UX desse PR", "essa tela está fácil?", "/review-ux" ou via master-review. NÃO cobre WCAG, teclado, ARIA e contraste (review-a11y), performance de render (review-front) nem copy jurídica.
+description: Revisa usabilidade de um diff de UI (UX) pela lente Caminho A→B - quanto a tela aumenta o caminho do usuário até o job to be done - com um framework que junta Nielsen, Shneiderman, Norman e as heurísticas SMART de Joyce e Lilley. Sempre a partir do fluxo real de cliques nos 6 aparelhos, nas orientações que o produto comporta: iPhone SE (375×667) e iPhone 18 Pro Max (440×956), depois tablets (768×1024 e 1024×1366) e desktops (1280×720 e 1920×1080). Acione em "revisa a UX desse PR", "essa tela está fácil?", "/review-ux" ou via master-review. NÃO cobre WCAG, teclado, ARIA e contraste (review-a11y), performance de render (review-front) nem copy jurídica.
 argument-hint: "[--base <branch>] [--path <glob>] [--uncommitted]"
 ---
 
@@ -12,7 +12,7 @@ Reduzir a carga cognitiva do usuário para ir do ponto A ao ponto B e resolver o
 
 ## Entrada
 
-- Prints do fluxo real de cliques, capturados pelo orquestrador no passo 8b da master-review com `~/.claude/skills/master-review/scripts/mobile_flow.py`, nas três telas: iPhone SE primeiro (`--device iphone-se`), tablet depois (`--device tablet`), desktop por último (`--device desktop`). Standalone, capture você mesmo com o `agent-browser` (skill `agent-browser-core`): `agent-browser set viewport <w> <h>`, siga os cliques e `agent-browser screenshot`. Nunca use `--window-size=375` do Chrome: o headless não abre janela abaixo de 500 px e o print sai cortado.
+- Prints do fluxo real de cliques, capturados pelo orquestrador no passo 8b da master-review com `~/.claude/skills/master-review/scripts/mobile_flow.py`, nos 6 aparelhos, nas orientações que o produto comporta: celulares primeiro (`--device iphone-se`, `iphone-pro-max`), tablets depois (`tablet`, `tablet-alta`), desktops por último (`desktop`, `desktop-alta`); `--orientacao` para a outra orientação. Standalone, capture você mesmo com o `agent-browser` (skill `agent-browser-core`): `agent-browser set viewport <w> <h>`, siga os cliques e `agent-browser screenshot`. Nunca use `--window-size=375` do Chrome: o headless não abre janela abaixo de 500 px e o print sai cortado.
 - O diff.
 - O job to be done da spec. Sem spec, escreva o job em uma frase a partir do diff e marque como inferido.
 

@@ -20,4 +20,6 @@ Skip anything the document explicitly leaves to the builder, and anything
 you could reasonably decide yourself. Skip nitpicks about wording.
 
 If nothing important is left, say "nothing important left".
+
+Answer in Portuguese, short sentences, no preamble.
 ```

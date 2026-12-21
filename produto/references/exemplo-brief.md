@@ -79,13 +79,23 @@ class Component extends DCLogic {
 
 ## 3. Viewports e layout
 
-Seis viewports, todos obrigatórios: 375×667, 667×375, 768×1024, 1024×768, 720×1280, 1280×720.
+Dispositivos (usuário, 18/12/2026). As pranchas cobrem só as orientações que o produto comporta, gravadas no `estado.md` › Orientações:
+
+| Dispositivo | Retrato | Paisagem |
+|---|---|---|
+| iPhone SE | 375×667 | 667×375 |
+| iPhone 18 Pro Max | 440×956 | 956×440 |
+| Tablet baixa resolução | 768×1024 | 1024×768 |
+| Tablet alta resolução | 1024×1366 | 1366×1024 |
+| Desktop baixa resolução | 720×1280 | 1280×720 |
+| Desktop alta resolução | 1080×1920 | 1920×1080 |
 
 Breakpoints (hipótese registrada no épico):
 - `w < 768` = celular (`isMobile`): barra inferior fixa de 64px; padding do conteúdo 16px; título 20px.
 - `768 ≤ w < 1024` = tablet (`isTablet`): barra inferior fixa de 80px; padding 24px.
 - `w ≥ 1024` = desktop (`isDesktop`): trilho lateral fixo de 96px à esquerda; padding 40px; conteúdo com max-width 1200px.
 - Paisagem de celular (667×375) usa o layout de celular: a área útil é só 311px de altura. Mostre o que cabe.
+- A regra é a largura. Por isso o iPhone 18 Pro Max em paisagem (956×440) usa o layout de tablet, o tablet alta resolução em retrato (1024×1366) usa o de desktop, e o desktop baixa resolução em retrato (720×1280) usa o de celular.
 
 Cada tela tem altura fixa `h` com `overflow: hidden`, como um viewport real. Quando o elemento que o estado mostra (erro, banner, linha nova) ficaria abaixo da dobra naquele viewport, desloque o conteúdo rolável para cima (`transform: translateY(-Npx)` no miolo, calculado em `renderVals()` por viewport) como se a pessoa tivesse rolado. Barra inferior, trilho, rodapé fixo de modal e snackbar ficam fixos.
 
@@ -192,8 +202,8 @@ Home de hoje (veja ui-real.md, seção Home). Faixa "Olá, {nome}!" com gradient
 SGI interno. Fundo cinza `#f9fafb`, cabeçalho branco 56px com "SGI" 16px 700 e, abaixo, a página do docente "Ana Ribeiro" com abas e "Gestão de Acessos" ativa. Sem Nav da plataforma do professor. No celular, o modal vira tela cheia.
 - Estados:
   - `papel` — modal "Adicionar acesso": campo "Produtos" com "2 produtos selecionados" e chips "curso-a-2026-1", "curso-b-2026-1"; select "Papel" aberto com as opções "Coordenador", "Professor" (selecionada, com `check`), "Interno da empresa"; botões "Cancelar" e "Vincular 2 produtos".
-  - `parcial` — resultado: título "Não conseguimos vincular 1 produto"; texto "1 de 2 acessos foram vinculados. Copie os slugs abaixo ou tente vincular novamente."; bloco "Não vinculados": "curso-a-2026-1" + motivo "Já tem papel Coordenador neste produto." com botão `content_copy`; "Vinculados (1)": chip "curso-b-2026-1"; botões "Fechar" e "Tentar vincular novamente".
-  - `tabela` — sem modal: "Acessos do docente", "3 acessos ativos", tabela (celular: cards) com colunas "Papel", "Status", "Liberado em", "Produto", "Plataforma": Coordenador · Ativo · 12/11/2026 · int-dor-manaus-2026-2 · Pós; Professor · Ativo · 17/11/2026 · curso-b-2026-1 · Pós; Professor · Ativo · 12/11/2026 · curso-a-2026-1 · Pós. Botão "Adicionar acesso".
+  - `parcial` — resultado: título "Não conseguimos vincular 1 produto"; texto "1 de 2 acessos foram vinculados. Copie os slugs abaixo ou tente vincular novamente."; bloco "Não vinculados": "eco-salvador-2026-1" + motivo "Já tem papel Coordenador neste produto." com botão `content_copy`; "Vinculados (1)": chip "eco-manaus-2026-1"; botões "Fechar" e "Tentar vincular novamente".
+  - `tabela` — sem modal: "Acessos do docente", "3 acessos ativos", tabela (celular: cards) com colunas "Papel", "Status", "Liberado em", "Produto", "Plataforma": Coordenador · Ativo · 12/11/2026 · int-dor-manaus-2026-2 · Pós; Professor · Ativo · 17/11/2026 · eco-manaus-2026-1 · Pós; Professor · Ativo · 12/11/2026 · eco-salvador-2026-1 · Pós. Botão "Adicionar acesso".
 
 ## 7. Fluxos (para o `fluxos.json`) e capa
 
@@ -213,10 +223,10 @@ As pranchas de fluxo saem do `scripts/canvas.py gerar`. Nenhum agente escreve pr
 ### Capa (`Main.dc.html`) — Agente D
 Raiz 1440×1380, fundo branco, padding 80px, sem Nav. Conteúdo:
 - "Professor Adjunto" 48px 700 `#002F32`; "Telas prontas para desenvolvimento · 17/11/2026" 18px `#5f6666`.
-- "Como ler": cada página do canvas é um fluxo; cada fluxo tem 6 pranchas, uma por viewport; os passos seguem a numeração; a página "Componentes" tem cada tela com o seletor de estado (Tweaks).
+- "Como ler": cada página do canvas é um fluxo; cada fluxo tem uma prancha por dispositivo e orientação; os passos seguem a numeração; a página "Componentes" tem cada tela com o seletor de estado (Tweaks).
 - "Fluxos": lista F1 a F9 com o título e quem age (Paula = coordenadora; João = professor; Ana = professora que já existe; Operação = SGI).
 - "Papéis": tabela da RN-11 do épico (Área × Coordenador × Professor).
-- "Viewports": 375×667, 667×375, 768×1024, 1024×768, 720×1280, 1280×720. "Breakpoints adotados (hipótese, confirmar no design system): até 767px celular com barra inferior de 64px; 768 a 1023px tablet com barra inferior de 80px; 1024px ou mais desktop com trilho lateral de 96px."
+- "Viewports": os tamanhos da seção 3, só nas orientações que o produto comporta. "Breakpoints adotados (hipótese, confirmar no design system): até 767px celular com barra inferior de 64px; 768 a 1023px tablet com barra inferior de 80px; 1024px ou mais desktop com trilho lateral de 96px."
 - "Tokens": amostras 48px das cores de marca e de feedback com o nome e o hex.
 
 ## 8. Cenário de stress (F9)

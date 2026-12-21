@@ -104,12 +104,12 @@ Em rename ou mudança de assinatura, busque separado: chamada direta, referênci
 
 O Mac tem 8 GB. Em 14/11 o Orca travou esperando RAM durante um QA. Regra: com recurso, está liberado; sem recurso, espere ou libere.
 
-1. Antes de disparar worker (subagent de task, fixer, QA), criar branch, criar worktree, rodar build ou subir QA, rode `~/.claude/skills/dev/scripts/resource_check.sh <worker|branch|worktree|build|qa>`. Swap acima de 6 GB bloqueia tudo menos branch (Marcelo, 17/11/2026). Build e QA pedem 2500 MB em repo com `next.config.*` e 1500 MB nos demais (Vite: 950 MB de pico medido em 16/11/2026). Rode o script com o cwd no repo.
+1. Antes de disparar worker (subagent de task, fixer, QA), criar branch, criar worktree, rodar build ou subir QA, rode `python3 ~/.claude/recurso/recurso.py <worker|branch|worktree|build|qa>`. O script é comum à /dev e à /produto, que rodam em paralelo na mesma máquina (Marcelo, 18/12/2026). Ele calcula o pior caso: todo build, QA e sessão Claude que já roda cresce até o pico medido (`~/.claude/recurso/picos.json`), e 1 GB fica sempre para o sistema. Limite de CPU: 1 worker por core, `cores − 2` no total, contando todas as sessões Claude. 1 build e 1 QA por vez na máquina. Swap acima de 6 GB bloqueia tudo menos branch (Marcelo, 17/11/2026). Build e QA pedem 2500 MB em repo com `next.config.*` e 1500 MB nos demais (Vite: 950 MB de pico medido em 16/11/2026), ou o pico aprendido, se maior. Rode o script com o cwd no repo.
 2. Saída `ok: true`: está liberado, sem perguntar. Vale também acima do teto de paralelismo da /dev.
 3. Saída `ok: false`:
    - Mate processo parado desta sessão: next-server, Chrome headless e agent-browser sem uso, `.next` e temporários do PGlite. A reserva headless sai com `scripts/qa_chrome.sh down`.
    - Liste as outras sessões com `ListAgents`. Mande a cada uma, por `SendMessage`, 1 linha pedindo que ela pause build ou QA pesado ou avise quando terminar. Nunca feche nem mate sessão de outra pessoa sem o Marcelo pedir.
-   - Rode o script de novo. Ainda sem recurso: espere em background (`wait_until.sh --max 1800 --every 20 -- resource_check.sh <tipo>`) e só então dispare. Saída 124 (`TIMEOUT`): avise o Marcelo em 1 linha e não dispare.
+   - Rode o script de novo. Ainda sem recurso: espere em background (`~/.claude/skills/dev/scripts/wait_until.sh --max 1800 --every 20 -- python3 ~/.claude/recurso/recurso.py <tipo>`) e só então dispare. Saída 124: avise o Marcelo com o `motivo` do JSON.
 4. Todo worker que sobe build ou QA mata o servidor, fecha as abas dele e apaga o `PGLITE_DIR` da rodada ao terminar. A reserva headless fica aberta até o fim da feature (Fast QA 14). O `.next` fica entre as rodadas da feature (Fast QA 1). O orquestrador apaga `.next` no fim da feature, mantendo `.next/cache` até a limpeza da Fase 4.
 5. Toda worktree nova nasce em `~/worktrees.noindex/<repo>-<slug>[-<task>]` (Marcelo, 14/11/2026). O Spotlight ignora pasta terminada em `.noindex`; worktree indexada custa RAM e CPU a cada build e QA. Nunca crie worktree ao lado do repo nem em `<repo>/.worktrees/`.
 6. O `heavy_lock.sh` continua valendo: 1 slot por tipo. A checagem de recurso vem antes dele.
@@ -117,15 +117,25 @@ O Mac tem 8 GB. Em 14/11 o Orca travou esperando RAM durante um QA. Regra: com r
 
 ## 4. UI e QA
 
-### UI em 3 tamanhos × 2 orientações
+### UI em 6 dispositivos
 
 1. Todo trabalho de UI (construção, review, QA) roda numa aba do Chrome de QA (Fast QA 14). Nunca abra janela nova.
 2. Primeira opção: Claude in Chrome (`mcp__claude-in-chrome__*`, skill `claude-in-chrome`) para toda tarefa de navegador: QA, exploração e print (Marcelo, 18/11/2026). Abra aba nova com `tabs_create_mcp`, ajuste o tamanho com `resize_window` e feche a aba no fim.
-3. Segunda opção, só quando o Claude in Chrome é mais lento para o caso ou não consegue: `agent-browser` (skill `agent-browser-core`) ou script Playwright fixo, cada um no próprio Chrome headless. Exemplos: lote de PNG em tamanho exato, largura abaixo de 500 px (a janela do Chrome do Marcelo não encolhe abaixo de 500 px) e roteiro scripted do Fast QA. Tamanho no agent-browser com `agent-browser set viewport <w> <h>`.
+3. Segunda opção, só quando o Claude in Chrome é mais lento para o caso ou não consegue: `agent-browser` (skill `agent-browser-core`) ou script Playwright fixo, cada um no próprio Chrome headless. Exemplos: lote de PNG em tamanho exato, largura abaixo de 500 px (a janela do Chrome do Marcelo não encolhe abaixo de 500 px), tamanho maior que a tela dele e roteiro scripted do Fast QA. Tamanho no agent-browser com `agent-browser set viewport <w> <h>`.
 4. Nunca ligue a depuração remota no Chrome do Marcelo (Marcelo, 18/11/2026). Nunca `--headed`. O `mobile_flow.py` não é runner de QA da /dev.
-5. Confira 3 tamanhos, cada um em portrait e landscape (14/11/2026): celular 375×667 e 667×375, tablet 768×1024 e 1024×768, desktop 720×1280 e 1280×720. A ordem dos tamanhos vem da prioridade de tela da spec; em cada tamanho, portrait primeiro.
+5. Confira os 6 dispositivos (Marcelo, 18/12/2026), só nas orientações que o produto comporta, gravadas na spec (seção Telas). A ordem vem da prioridade de tela da spec; em cada dispositivo, portrait primeiro.
+
+| Dispositivo | Retrato | Paisagem |
+|---|---|---|
+| iPhone SE | 375×667 | 667×375 |
+| iPhone 18 Pro Max | 440×956 | 956×440 |
+| Tablet baixa resolução | 768×1024 | 1024×768 |
+| Tablet alta resolução | 1024×1366 | 1366×1024 |
+| Desktop baixa resolução | 720×1280 | 1280×720 |
+| Desktop alta resolução | 1080×1920 | 1920×1080 |
+
 6. Siga o caminho real de cliques. Estado forçado não conta. A semente leva a conta ao passo. A ação testada é sempre um toque real.
-7. Tire screenshot de cada tela alterada nas 6 combinações e olhe antes de dizer pronto. Diga quais tamanhos e orientações conferiu.
+7. Tire screenshot de cada tela alterada em cada dispositivo e orientação da spec e olhe antes de dizer pronto. Diga quais tamanhos e orientações conferiu.
 8. Todo prompt de subagent de UI carrega estas regras.
 
 ### Fast QA
@@ -135,7 +145,7 @@ QA exploratório por agente levava de 12 a 40 min por caso. Com estas regras, ce
 1. Sirva build de produção (`next build` + `next start`), nunca `next dev`, atrás do portless (seção "Servidor local"). O runner grava o commit do build. Rebuild só quando `git diff --name-only <commit do build> HEAD` toca código do app (lista no `run.json` ou no `CLAUDE.md` do repo). Roteiro de QA fica fora do build. O build de QA pula a etapa de type-check: a task já roda o type-check.
 2. Um roteiro por caso, com comandos `agent-browser` e caminho real de cliques. O roteiro roda numa aba da reserva headless (item 14). Ele imprime métricas em JSON e passou ou falhou por passo, e salva screenshots. O agente de QA roda o roteiro; não explora clicando.
 3. Teto por check = `teto_s` do plano; padrão 30 s. Espera interna ≤ 10 s, para o erro nomear o seletor. No timeout, o passo para de agir. Sem espera fixa (`agent-browser wait <ms>`) para esperar estado: espere o sinal do app (`wait --fn`, `wait --text` ou `wait <seletor>`, com `--timeout 10000`). Na falha, screenshot, `agent-browser errors` e `agent-browser console` na pasta da rodada, e próximo passo.
-4. Fluxo inteiro no tamanho prioritário da spec, em portrait e em landscape (padrão 375×667 e 667×375). Vale para o QA da task, do lote e do gate. Fluxo com luta ou reprodução roda só nesses 2 viewports. Nos outros 4 viewports, screenshot das telas alteradas, sem luta.
+4. Fluxo inteiro no dispositivo prioritário da spec, nas orientações que o produto comporta (padrão iPhone SE, 375×667 e 667×375). Vale para o QA da task, do lote e do gate. Fluxo com luta ou reprodução roda só nesses viewports. Nos outros dispositivos e orientações da spec, screenshot das telas alteradas, sem luta.
 5. Meça o "antes" uma vez e guarde o número. Nunca troque de commit no meio do QA para medir de novo.
 6. Versione os scripts no repo e reaproveite na rodada seguinte. Pasta: a do `run.json` ou do `CLAUDE.md` do repo (padrão `<repo>/.claude/qa/`). Scratchpad e `/tmp` não valem: o sistema apaga.
 7. Um Chrome de QA e um servidor por vez. Sem type-check nem build durante o QA.
@@ -152,7 +162,7 @@ QA exploratório por agente levava de 12 a 40 min por caso. Com estas regras, ce
    - Antes de print, luta ou reprodução, ative a aba do roteiro (`tab <caso>`). Aba em segundo plano pausa a animação.
    - QA usa o nome do portless (`http://<app>.localhost`) ou o host `127.0.0.1`, nunca `localhost` puro. O Chrome dele guarda o cookie de QA por host; `localhost` fica com a sessão dele.
    - No fim, o roteiro fecha só a aba dele (`tab close <caso>`). Proibido no `agent-browser`: `close` numa sessão com `--cdp`, `cookies clear`, `state save`, `state load` e `--headed`.
-   - `qa_chrome.sh down` fecha a reserva. Ela também fecha sozinha depois de 10 min sem daemon do `agent-browser` ligado nela, ou depois de 6 h. O `resource_check.sh` não conta a reserva como Chrome parado.
+   - `qa_chrome.sh down` fecha a reserva. Ela também fecha sozinha depois de 10 min sem daemon do `agent-browser` ligado nela, ou depois de 6 h. O `recurso.py` não conta a reserva como QA rodando.
 15. Feche o que o QA abriu (Marcelo, 28/11/2026: 7 Chromes e 13 daemons ficaram órfãos por até 3 dias). Sessão do `agent-browser` sem `--cdp` sobe o próprio Chrome: encerre com `agent-browser --session <nome> close`. `AGENT_BROWSER_IDLE_TIMEOUT_MS=600000` no `env` do `~/.claude/settings.json` desliga daemon parado há 10 min, como rede de segurança.
 
 ### Servidor local (portless, Marcelo, 05/12/2026)

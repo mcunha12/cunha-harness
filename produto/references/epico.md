@@ -46,7 +46,7 @@ Critérios de aceite:
 Telas: F1, F2.
 
 ## 7. Telas e fluxos
-<Link do Artifact. Design system e versões. Os 6 viewports.>
+<Link do Artifact. Design system e versões. Dispositivos e orientações que o produto comporta.>
 <Breakpoints adotados, marcados como hipótese quando o valor não está no repo.>
 ### Fluxos
 As páginas F1 a F<n> do Artifact seguem esta numeração.
