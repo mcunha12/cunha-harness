@@ -92,7 +92,7 @@ Toda opção de UI passa pelo Impeccable antes de ir ao navegador, com ou sem se
 
 ## 6. Spike
 
-Protótipo descartável que roda é o jeito mais barato de saber se algo funciona. Ofereça quando ajudar. Spike sai sem teste, sem plano e sem review, em worktree própria, e fica rotulado como descartável. Aproveitar o código do spike é pedido novo e volta para a spec. O que o spike ensinou volta para a conversa.
+Protótipo descartável que roda é o jeito mais barato de saber se algo funciona. Ofereça quando ajudar. Spike sai sem teste, sem plano e sem review, em worktree própria, e fica rotulado como descartável. Assim que responder à dúvida (funcionando ou não), remova a worktree e a branch descartável (`git worktree remove --force <caminho>`, `git branch -D <branch>`, `git worktree prune`). Aproveitar o código do spike é pedido novo e volta para a spec. O que o spike ensinou volta para a conversa.
 
 ## 7. Tamanho
 

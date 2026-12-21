@@ -62,6 +62,7 @@ A file with mixed verdicts loses only the harmful cases. When a helper, fixture,
 3. Delete only harmful verdicts. Keep an existing unit test while no integration or E2E test covers its behavior, and list it as a replacement candidate. List the integration and E2E gaps in the MR description. Do not rewrite the suite.
 4. Verify: type-check, lint, and run only the edited test files with capped workers.
 5. Open the MR. The description lists each deletion (file, test, verdict, reason), the replacement candidates, and the gaps.
+6. Remove the worktree as soon as the branch is pushed and the MR is opened (`git worktree remove <path>` and `git worktree prune`), or immediately if the audit is aborted.
 
 ## Red flags: stop and reclassify
 

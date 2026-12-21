@@ -5,7 +5,7 @@
 1. Leia `state.json` da feature ativa.
 2. Pare cada agente rodando (TaskStop).
    - Plano, gate: só leem. Recomeçam na retomada.
-   - Task ou testes finais: no lugar onde rodavam (branch da feature ou worktree), `git add -u` e `git add -- <arquivos novos da task ou testes novos>`, depois `git commit -m "wip: <task ou tests>"`. Nunca `git add -A`. Com worktree, `git worktree remove`; a branch da task fica.
+   - Task ou testes finais: no lugar onde rodavam (branch da feature ou worktree), `git add -u` e `git add -- <arquivos novos da task ou testes novos>`, depois `git commit -m "wip: <task ou tests>"`. Nunca `git add -A`. Com worktree, `git worktree remove <caminho>` e `git worktree prune`; a branch da task fica.
 3. `devstate.py pause <dir> "<motivo>"`. O `pause` devolve task `running` a `pending`, gate `testing` a `pending` e gate `running` a `tested`.
 4. Diga ao Marcelo onde a feature parou (o `checkpoint`) e o comando para retomar.
 

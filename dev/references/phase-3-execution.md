@@ -21,7 +21,7 @@ enquanto houver task pending ou running:
    - só esta task rodando no repo: a task roda na branch da feature, sem worktree;
    - 2 ou mais tasks no mesmo repo ao mesmo tempo: `git worktree add ~/worktrees.noindex/<repo>-<slug>-<task> -b dev/<slug>/<task> feat/<slug>`. Sem mudança de `package.json`, `ln -s <repo>/node_modules <worktree>/node_modules`. Em monorepo com workspace local, siga o `CLAUDE.md` do repo.
 3. Dispare o agente com `prompts/task.md`. Modelo: os campos `model` e `effort` da task no `plan.json`.
-4. `implemented`: com worktree, merge de `dev/<slug>/<task>` na branch da feature, `git worktree remove` e `git branch -d dev/<slug>/<task>`. Depois `task-status done`. Task `blocked` com worktree: a worktree fica até a Fase 4. O `task-status done` recusa a task nestes casos:
+4. `implemented`: com worktree, merge de `dev/<slug>/<task>` na branch da feature, `git worktree remove <caminho>`, `git worktree prune` e `git branch -d dev/<slug>/<task>`. Depois `task-status done`. Task `blocked` com worktree: salve alterações pendentes na branch (`git add -u` + `git add -- <novos>` + `git commit -m "wip: <task>"` se houver diff) e remova a worktree imediatamente (`git worktree remove <caminho>` + `git worktree prune`); a branch `dev/<slug>/<task>` preserva o trabalho até a retomada ou Fase 4. O `task-status done` recusa a task nestes casos:
    - `has_ui=true` e `result.json` sem `selectors_missing`, ou com `selectors_missing` não vazio, ou com `steps_run` falho vindo do QA em lote;
    - `data-testid`, `data-tour` ou `data-coach-*` do `tasks/<id>/steps.json` sem ocorrência no código do repo (`git grep`);
    - `git stash list` ou ramo diferente do gravado no `running`.

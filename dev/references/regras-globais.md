@@ -74,6 +74,13 @@ Em rename ou mudança de assinatura, busque separado: chamada direta, referênci
 1. Nunca commit, push ou merge em `main` ou `master`.
 2. Pedido de commit na main: confirme com o Marcelo e assuma branch de feature.
 
+### Limpeza de worktree
+
+1. Sempre remova toda worktree assim que acabar de usá-la (`git worktree remove <caminho>` seguido de `git worktree prune`), inclusive em caso de erro, bloqueio, cancelamento ou descarte.
+2. Antes de remover uma worktree com trabalho útil não commitado (task pausada ou bloqueada), commite na branch (`wip: <task>`) para não perder o código; a branch preserva o trabalho sem manter a worktree no disco.
+3. Worktree temporária (spike, prova de regressão, experimento) é removida com `--force` assim que cumprir o objetivo ou falhar, junto com a branch descartável quando houver.
+4. Nunca encerre uma task, rodada de testes, spike, auditoria ou sessão deixando worktree órfã no disco.
+
 ## 3. Testes e tarefa grande
 
 ### Testes só do que mudou
