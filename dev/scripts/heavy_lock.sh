@@ -8,7 +8,7 @@ if [ "${1:-}" = "--kind" ]; then
   shift 2 2>/dev/null || { echo "$USAGE" >&2; exit 2; }
 fi
 case "$KIND" in build|qa) ;; *) echo "$USAGE" >&2; exit 2 ;; esac
-DIR="${DEV_HEAVY_DIR:-$HOME/.claude/dev/heavy}/$KIND"
+DIR="${DEV_HEAVY_DIR:-$HOME/.gemini/dev/heavy}/$KIND"
 SLOTS="${DEV_HEAVY_SLOTS:-1}"
 STALE_SECONDS=10
 # teto de duração do comando; ao estourar, mata o grupo inteiro e libera o slot

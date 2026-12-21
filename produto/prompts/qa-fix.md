@@ -1,6 +1,6 @@
 # QA e correção das telas (Fase 4)
 
-Agente: `model: "opus"`, `effort: "medium"`. Um por dono de arquivos, em paralelo, depois de cada rodada de screenshots. Teto: 2 rodadas por lote.
+Agente: `model: "Gemini Neon (Medium)"`, `effort: "medium"`. Um por dono de arquivos, em paralelo, depois de cada rodada de screenshots. Teto: 2 rodadas por lote.
 
 ```
 Você revisa e corrige telas de um canvas de design (alta fidelidade, pronto para o dev). Rodada [n] de no máximo 2.

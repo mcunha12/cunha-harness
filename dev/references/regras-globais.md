@@ -1,6 +1,6 @@
 # Regras globais da /dev
 
-Vêm do `~/.claude/CLAUDE.md` do Marcelo, aprovadas uma a uma em 12/11/2026. Valem para o orquestrador e para todo subagent. Quem instala a /dev recebe estas regras sem precisar do CLAUDE.md dele.
+Vêm do `~/.gemini/CLAUDE.md` do Marcelo, aprovadas uma a uma em 12/11/2026. Valem para o orquestrador e para todo subagent. Quem instala a /dev recebe estas regras sem precisar do CLAUDE.md dele.
 
 ## 1. Escrita
 
@@ -104,12 +104,12 @@ Em rename ou mudança de assinatura, busque separado: chamada direta, referênci
 
 O Mac tem 8 GB. Em 14/11 o Orca travou esperando RAM durante um QA. Regra: com recurso, está liberado; sem recurso, espere ou libere.
 
-1. Antes de disparar worker (subagent de task, fixer, QA), criar branch, criar worktree, rodar build ou subir QA, rode `python3 ~/.claude/recurso/recurso.py <worker|branch|worktree|build|qa>`. O script é comum à /dev e à /produto, que rodam em paralelo na mesma máquina (Marcelo, 18/12/2026). Ele calcula o pior caso: todo build, QA e sessão Claude que já roda cresce até o pico medido (`~/.claude/recurso/picos.json`), e 1 GB fica sempre para o sistema. Limite de CPU: 1 worker por core, `cores − 2` no total, contando todas as sessões Claude. 1 build e 1 QA por vez na máquina. Swap acima de 6 GB bloqueia tudo menos branch (Marcelo, 17/11/2026). Build e QA pedem 2500 MB em repo com `next.config.*` e 1500 MB nos demais (Vite: 950 MB de pico medido em 16/11/2026), ou o pico aprendido, se maior. Rode o script com o cwd no repo.
+1. Antes de disparar worker (subagent de task, fixer, QA), criar branch, criar worktree, rodar build ou subir QA, rode `python3 ~/.gemini/recurso/recurso.py <worker|branch|worktree|build|qa>`. O script é comum à /dev e à /produto, que rodam em paralelo na mesma máquina (Marcelo, 18/12/2026). Ele calcula o pior caso: todo build, QA e sessão Claude que já roda cresce até o pico medido (`~/.gemini/recurso/picos.json`), e 1 GB fica sempre para o sistema. Limite de CPU: 1 worker por core, `cores − 2` no total, contando todas as sessões Claude. 1 build e 1 QA por vez na máquina. Swap acima de 6 GB bloqueia tudo menos branch (Marcelo, 17/11/2026). Build e QA pedem 2500 MB em repo com `next.config.*` e 1500 MB nos demais (Vite: 950 MB de pico medido em 16/11/2026), ou o pico aprendido, se maior. Rode o script com o cwd no repo.
 2. Saída `ok: true`: está liberado, sem perguntar. Vale também acima do teto de paralelismo da /dev.
 3. Saída `ok: false`:
    - Mate processo parado desta sessão: next-server, Chrome headless e agent-browser sem uso, `.next` e temporários do PGlite. A reserva headless sai com `scripts/qa_chrome.sh down`.
    - Liste as outras sessões com `ListAgents`. Mande a cada uma, por `SendMessage`, 1 linha pedindo que ela pause build ou QA pesado ou avise quando terminar. Nunca feche nem mate sessão de outra pessoa sem o Marcelo pedir.
-   - Rode o script de novo. Ainda sem recurso: espere em background (`~/.claude/skills/dev/scripts/wait_until.sh --max 1800 --every 20 -- python3 ~/.claude/recurso/recurso.py <tipo>`) e só então dispare. Saída 124: avise o Marcelo com o `motivo` do JSON.
+   - Rode o script de novo. Ainda sem recurso: espere em background (`~/.gemini/config/skills/dev/scripts/wait_until.sh --max 1800 --every 20 -- python3 ~/.gemini/recurso/recurso.py <tipo>`) e só então dispare. Saída 124: avise o Marcelo com o `motivo` do JSON.
 4. Todo worker que sobe build ou QA mata o servidor, fecha as abas dele e apaga o `PGLITE_DIR` da rodada ao terminar. A reserva headless fica aberta até o fim da feature (Fast QA 14). O `.next` fica entre as rodadas da feature (Fast QA 1). O orquestrador apaga `.next` no fim da feature, mantendo `.next/cache` até a limpeza da Fase 4.
 5. Toda worktree nova nasce em `~/worktrees.noindex/<repo>-<slug>[-<task>]` (Marcelo, 14/11/2026). O Spotlight ignora pasta terminada em `.noindex`; worktree indexada custa RAM e CPU a cada build e QA. Nunca crie worktree ao lado do repo nem em `<repo>/.worktrees/`.
 6. O `heavy_lock.sh` continua valendo: 1 slot por tipo. A checagem de recurso vem antes dele.
@@ -147,7 +147,7 @@ QA exploratório por agente levava de 12 a 40 min por caso. Com estas regras, ce
 3. Teto por check = `teto_s` do plano; padrão 30 s. Espera interna ≤ 10 s, para o erro nomear o seletor. No timeout, o passo para de agir. Sem espera fixa (`agent-browser wait <ms>`) para esperar estado: espere o sinal do app (`wait --fn`, `wait --text` ou `wait <seletor>`, com `--timeout 10000`). Na falha, screenshot, `agent-browser errors` e `agent-browser console` na pasta da rodada, e próximo passo.
 4. Fluxo inteiro no dispositivo prioritário da spec, nas orientações que o produto comporta (padrão iPhone SE, 375×667 e 667×375). Vale para o QA da task, do lote e do gate. Fluxo com luta ou reprodução roda só nesses viewports. Nos outros dispositivos e orientações da spec, screenshot das telas alteradas, sem luta.
 5. Meça o "antes" uma vez e guarde o número. Nunca troque de commit no meio do QA para medir de novo.
-6. Versione os scripts no repo e reaproveite na rodada seguinte. Pasta: a do `run.json` ou do `CLAUDE.md` do repo (padrão `<repo>/.claude/qa/`). Scratchpad e `/tmp` não valem: o sistema apaga.
+6. Versione os scripts no repo e reaproveite na rodada seguinte. Pasta: a do `run.json` ou do `CLAUDE.md` do repo (padrão `<repo>/.gemini/qa/`). Scratchpad e `/tmp` não valem: o sistema apaga.
 7. Um Chrome de QA e um servidor por vez. Sem type-check nem build durante o QA.
 8. Nunca use `timeout` no macOS: o comando não existe e a saída vazia parece sucesso.
 9. QA em lote (14/11/2026): task de UI não faz build nem QA. O orquestrador junta até 5 tasks, faz 1 build e 1 QA, e manda as falhas aos fixers em paralelo. Teto de 2 rodadas por task e por lote; o gate tem teto de 3. `devstate.py qa-round <dir> <task|gate>` conta e recusa a rodada acima do teto. A rodada acima do teto passa só com decisão em `decisions.jsonl` (`{"qa_round_ok": "<task|gate>", "rodada": N}`) depois que o Marcelo vê cada check com a causa. Mudança de teto ou de tolerância do roteiro vira decisão em `decisions.jsonl`. Correção de app e correção de roteiro vão em commits separados.
@@ -157,13 +157,13 @@ QA exploratório por agente levava de 12 a 40 min por caso. Com estas regras, ce
 13. Prazo: o runner mata o processo filho acima de 1,5 × a soma dos `teto_s` dele. `HEAVY_MAX_SECONDS` = tempo do build + 1,5 × soma dos `teto_s` do plano.
 14. Chrome de QA = o Chrome que o Marcelo já tem aberto, pelo Claude in Chrome (Marcelo, 18/11/2026: a opção que gasta menos RAM). Medido em 17/11: o Chrome dele já paga 345 MB fixos antes das abas; um Chrome separado paga o próprio custo fixo.
    - Proibido no Chrome dele: janela nova, fechar aba que o QA não abriu, limpar cookies e ligar a depuração remota.
-   - Roteiro scripted e largura abaixo de 500 px rodam na reserva headless. `~/.claude/skills/dev/scripts/qa_chrome.sh up` abre a reserva na porta 9333 e devolve `cdp`.
+   - Roteiro scripted e largura abaixo de 500 px rodam na reserva headless. `~/.gemini/config/skills/dev/scripts/qa_chrome.sh up` abre a reserva na porta 9333 e devolve `cdp`.
    - Na reserva, uma sessão só, `qa`, e uma aba por vez: `agent-browser --session qa --cdp "$cdp" tab new --label <caso> <url>`, depois os passos com o mesmo `--session qa --cdp "$cdp"`. Tamanho por aba com `set viewport <w> <h>`.
    - Antes de print, luta ou reprodução, ative a aba do roteiro (`tab <caso>`). Aba em segundo plano pausa a animação.
    - QA usa o nome do portless (`http://<app>.localhost`) ou o host `127.0.0.1`, nunca `localhost` puro. O Chrome dele guarda o cookie de QA por host; `localhost` fica com a sessão dele.
    - No fim, o roteiro fecha só a aba dele (`tab close <caso>`). Proibido no `agent-browser`: `close` numa sessão com `--cdp`, `cookies clear`, `state save`, `state load` e `--headed`.
    - `qa_chrome.sh down` fecha a reserva. Ela também fecha sozinha depois de 10 min sem daemon do `agent-browser` ligado nela, ou depois de 6 h. O `recurso.py` não conta a reserva como QA rodando.
-15. Feche o que o QA abriu (Marcelo, 28/11/2026: 7 Chromes e 13 daemons ficaram órfãos por até 3 dias). Sessão do `agent-browser` sem `--cdp` sobe o próprio Chrome: encerre com `agent-browser --session <nome> close`. `AGENT_BROWSER_IDLE_TIMEOUT_MS=600000` no `env` do `~/.claude/settings.json` desliga daemon parado há 10 min, como rede de segurança.
+15. Feche o que o QA abriu (Marcelo, 28/11/2026: 7 Chromes e 13 daemons ficaram órfãos por até 3 dias). Sessão do `agent-browser` sem `--cdp` sobe o próprio Chrome: encerre com `agent-browser --session <nome> close`. `AGENT_BROWSER_IDLE_TIMEOUT_MS=600000` no `env` do `~/.gemini/settings.json` desliga daemon parado há 10 min, como rede de segurança.
 
 ### Servidor local (portless, Marcelo, 05/12/2026)
 
@@ -199,11 +199,11 @@ Todo QA grava escopo, lista de checks e eventos em `<feature_dir>/qa/<rodada>/`.
 2. Comando longo roda com `run_in_background` e avisa na saída. Não faça poll.
 3. Monitor só com filtro (`grep --line-buffered 'ERROR\|FAIL\|PASS\|Done'`). Nunca `tail -f` de log inteiro.
 4. Autocompact dispara em 256k. Orquestrador enxuto: resumo de agente, nunca dump de arquivo.
-5. Opus julga, Haiku lê: o agente Opus recebe só o pacote de evidência (trechos com `file:line`), coletado por um agente Haiku.
+5. Gemini Neon (Medium) julga, Gemini Helium (Medium) lê: o agente Gemini Neon (Medium) recebe só o pacote de evidência (trechos com `file:line`), coletado por um agente Gemini Helium (Medium).
 
 ### Espera com prazo (Marcelo, 27/11/2026: 5 esperas sem prazo rodaram de 22 h a 41 h)
 
-1. Todo laço de espera tem prazo. Use `~/.claude/skills/dev/scripts/wait_until.sh --max <s> --every <s> -- <condição>`. Ele recusa rodar sem `--max` e sai com 124 e `TIMEOUT`. Nunca escreva `until …; do sleep; done` sem prazo.
+1. Todo laço de espera tem prazo. Use `~/.gemini/config/skills/dev/scripts/wait_until.sh --max <s> --every <s> -- <condição>`. Ele recusa rodar sem `--max` e sai com 124 e `TIMEOUT`. Nunca escreva `until …; do sleep; done` sem prazo.
 2. Espere o processo, não um texto no log. Comando que a /dev dispara roda com `run_in_background`, e a notificação de saída é a espera. Laço separado só para estado externo (CI, deploy, fila remota, outra feature).
 3. Antes de dizer pronto, liste os processos da sessão (`ps -Ao pid,etime,command | grep <id da sessão>`) e mate os laços de espera que não servem mais a nenhum passo pendente.
 
@@ -222,4 +222,4 @@ Todo QA grava escopo, lista de checks e eventos em `<feature_dir>/qa/<rodada>/`.
 3. A tabela de modelos da SKILL.md, seção 4, continua valendo.
 
 ## 6. Prints (12/11/2026)
-O auto compact apaga as imagens da conversa. No turno em que um print chega, o orquestrador copia o arquivo do `[Image: source: <caminho>]` para `~/.claude/dev/features/<slug>/prints/<AAAA-MM-DD>-img<N>-<tema>.png` e grava 1 linha em `prints/prints.md` (arquivo, tela, o que mostra, feature). Pedido com várias features: cada print vai para a pasta da feature dele; sem feature criada, para `~/.claude/dev/features/_recon/prints/`. A spec cita o print pelo caminho. Prompt de subagent que precisa do print passa o caminho.
+O auto compact apaga as imagens da conversa. No turno em que um print chega, o orquestrador copia o arquivo do `[Image: source: <caminho>]` para `~/.gemini/dev/features/<slug>/prints/<AAAA-MM-DD>-img<N>-<tema>.png` e grava 1 linha em `prints/prints.md` (arquivo, tela, o que mostra, feature). Pedido com várias features: cada print vai para a pasta da feature dele; sem feature criada, para `~/.gemini/dev/features/_recon/prints/`. A spec cita o print pelo caminho. Prompt de subagent que precisa do print passa o caminho.

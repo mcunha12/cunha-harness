@@ -9,7 +9,7 @@ swap_used_mb=$(sysctl -n vm.swapusage | awk '{for(i=1;i<=NF;i++) if($i=="used") 
 claude_sessions=$(ps -axo command | grep -cE '^(\S*/)?claude( |$)')
 next_servers=$(pgrep -f 'next-server|next start|next dev' | wc -l | tr -d ' ')
 # O Chrome de QA (qa_chrome.sh) e seus filhos ficam fora da conta: ele fica aberto de proposito entre roteiros.
-qa_pid=$(cat "$HOME/.claude/qa/chrome/chrome.pid" 2>/dev/null)
+qa_pid=$(cat "$HOME/.gemini/qa/chrome/chrome.pid" 2>/dev/null)
 chromes=$(pgrep -f 'Chrome.*--headless|chrome-headless' | while read -r p; do [ -n "$qa_pid" ] && { [ "$p" = "$qa_pid" ] || [ "$(ps -o ppid= -p "$p" | tr -d ' ')" = "$qa_pid" ]; } || echo "$p"; done | wc -l | tr -d ' ')
 case "$kind" in
   build|qa)

@@ -16,12 +16,12 @@ O orquestrador conduz, na conversa, em português e em STE Operacional. O objeti
 
 ## 2. Investigação
 
-O mapeamento da Fase 1 (agente Haiku) substitui a oferta de recon. Não pergunte se pode olhar o código.
+O mapeamento da Fase 1 (agente Gemini Helium (Medium)) substitui a oferta de recon. Não pergunte se pode olhar o código.
 
 Pedido que é bug ou comportamento errado: antes de propor solução, feche a causa raiz pela fase 1 da `superpowers:systematic-debugging`:
 
 1. Reproduza o problema, com o passo a passo.
-2. Colete evidência: log, dado, `file:line` (agente Haiku; o orquestrador lê só o resumo).
+2. Colete evidência: log, dado, `file:line` (agente Gemini Helium (Medium); o orquestrador lê só o resumo).
 3. Compare com o caminho que funciona.
 4. Escreva a causa raiz como hipótese ou como fato medido, dizendo qual é.
 
@@ -54,11 +54,11 @@ Abra direto, sem perguntar, na primeira vez que ver ajuda mais que ler: tela, la
 Iniciar, uma vez por feature, com `run_in_background: true`:
 
 ```bash
-bash ~/.claude/skills/dev/scripts/companion/start-server.sh --project-dir ~/.claude/dev/features/<slug> --open
+bash ~/.gemini/config/skills/dev/scripts/companion/start-server.sh --project-dir ~/.gemini/dev/features/<slug> --open
 ```
 
 1. A saída traz `url`, `screen_dir` e `state_dir`. Grave os três em `decisions.jsonl`. Passe ao Marcelo a `url` completa, com o `?key=`.
-2. Os arquivos ficam em `~/.claude/dev/features/<slug>/.superpowers/brainstorm/`, fora do repo.
+2. Os arquivos ficam em `~/.gemini/dev/features/<slug>/.superpowers/brainstorm/`, fora do repo.
 3. Antes de cada tela, confira que `<state_dir>/server-info` existe e `<state_dir>/server-stopped` não. Se caiu, rode o mesmo comando: a porta e a aba aberta se mantêm.
 
 Loop por tela:
@@ -70,7 +70,7 @@ Loop por tela:
 5. No turno seguinte, leia `<state_dir>/events` (JSONL de cliques; o último `choice` de cada prefixo é a escolha daquela pergunta) e junte com o texto do Marcelo. Nunca faça poll desse arquivo.
 6. Feedback que muda a tela gera nova versão. Avance só com a tela validada.
 7. Ao voltar para o texto, grave `waiting.html` com `<p class="subtitle">Continuando no terminal...</p>`.
-8. No fim da Fase 1: `bash ~/.claude/skills/dev/scripts/companion/stop-server.sh <session_dir>`.
+8. No fim da Fase 1: `bash ~/.gemini/config/skills/dev/scripts/companion/stop-server.sh <session_dir>`.
 
 ### Propostas de UI com Impeccable
 
@@ -108,9 +108,9 @@ Pedido que são vários projetos independentes vira várias features (item 5 da 
 
 ## 8. Spec e builder check
 
-1. Escreva `~/.claude/dev/features/<slug>/spec.md` no formato da seção "Spec" de `references/phase-1-requirements.md`. Não grave no repo e não commite.
+1. Escreva `~/.gemini/dev/features/<slug>/spec.md` no formato da seção "Spec" de `references/phase-1-requirements.md`. Não grave no repo e não commite.
 2. Avise o Marcelo em 1 linha que um revisor lê a spec antes e que pode voltar 1 vez com perguntas.
-3. Dispare `prompts/builder-check.md` com `model: "opus"`, `effort: "medium"`, domínio "engenheiro de software" e o caminho da spec.
+3. Dispare `prompts/builder-check.md` com `model: "Gemini Neon (Medium)"`, `effort: "medium"`, domínio "engenheiro de software" e o caminho da spec.
 4. Separe o retorno em 3 pilhas:
    - Já respondido pela conversa ou pelo código: a resposta entra na spec.
    - Menor: um builder sensato decide sem mudar o que é construído. Decida e marque como decisão do orquestrador.

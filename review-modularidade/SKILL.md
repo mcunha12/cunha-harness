@@ -85,7 +85,7 @@ Cada item segue: sinal no código, impacto, correção típica.
 
 ### 12. Module Federation e micro-frontends
 
-- Contrato de props host → remote e módulos expostos são API pública versionada. Alterar shape sem ordem de deploy documentada quebra produção, porque o remote carrega ao vivo.
+- Contrato de props host → remote e módulos expostos são API pública versionada (breaking change de shape pertence a `review-contratos`; aqui entra o acoplamento de fronteira e ordem de deploy de módulo).
 - Singletons (`react`, `react-dom`, `styled-components`) fixados no `shared`. Versão fora do range fixado ou `singleton: false` em lib com contexto duplica o runtime.
 - Remote consumido sem boundary de erro: reportar conforme a convenção do repo. A convenção do repo (CLAUDE.md) vence.
 - Host importando arquivo de dentro do remote por caminho relativo ou o remote importando do host. Detalhes em `references/react.md`.
@@ -109,7 +109,7 @@ Fronteiras entre módulos, camadas e repos, DIP entre camadas e ciclos pertencem
 
 ## Processo
 
-1. Leia os 4 arquivos de `~/.claude/skills/master-review/references/`: `output-contract.md`, `severity-rubric.md`, `review-rules.md`, `ownership-matrix.md`.
+1. Leia os 4 arquivos de `~/.gemini/config/skills/master-review/references/`: `output-contract.md`, `severity-rubric.md`, `review-rules.md`, `ownership-matrix.md`.
 2. Detecte a stack pela tabela de `review-rules.md`. Leia `references/generic.md` sempre. Leia o reference da tecnologia detectada, entre `typescript.md`, `react.md` (inclui Module Federation e Next), `nestjs.md`, `node.md` e `python.md`. Liste os carregados em `stack_references_loaded`.
 3. Descubra a arquitetura declarada. Leia `README.md`, `CLAUDE.md`, `docs/`, `.dependency-cruiser.*`, `eslint.config.*` (regras `boundaries`, `no-restricted-imports`), `tsconfig` paths, `package.json` (`exports`, workspaces), `webpack.config.*` (ModuleFederationPlugin) e a estrutura de `src/`. Registre as camadas e as regras que o repo declara. Com `repo_role` e `related_repos` na config do orquestrador, use-os.
 4. Obtenha o diff. Com context packet do orquestrador, use o packet. Standalone, detecte a base (`main`, `master` ou `develop`; `--base` vence) e rode `git diff $(git merge-base <base> HEAD)...HEAD`. Com `--uncommitted`, inclua staged e unstaged (`git diff HEAD`) e arquivos novos não rastreados. `--path` filtra por glob.
@@ -162,7 +162,7 @@ Categorias (`category`): `regra-de-dependencia`, `ciclo`, `responsabilidade-de-s
 - Duas features parecidas que importam a mesma lib compartilhada não têm acoplamento entre si.
 - Antes de reportar ciclo, confirme que o caminho de volta existe lendo o arquivo. Ciclo só de tipos (`import type`) some em compilação e é MINOR.
 - Mudança só de mover arquivo (rename com imports atualizados) não cria acoplamento novo.
-- Convenção do repo para MFE (como `LABErrorBoundary` ao redor de remote) é lida do `CLAUDE.md`. A skill cobra o que o repo declara.
+- Convenção do repo para MFE (como ErrorBoundary ao redor de remote) é lida do `CLAUDE.md`/`GEMINI.md`. A skill cobra o que o repo declara.
 
 ## Ferramentas determinísticas opcionais
 

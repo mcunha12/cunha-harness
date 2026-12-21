@@ -2,7 +2,7 @@
 name: produto
 description: Use quando o usuário pedir para escopar ou documentar uma iniciativa de produto (épico, user stories, regras de negócio, storyboards e telas de alta fidelidade) a partir de um card do Notion, de um PRD ou de um pedido, sem desenvolver. Também para aplicar comentários do Artifact de telas de uma iniciativa entregue, e com /produto, /produto <pedido ou link>, /produto resume <slug>.
 argument-hint: "[<pedido, link do Notion ou do Artifact> | resume <slug> [instrução]]"
-model: opus
+model: Gemini Neon (Medium)
 effort: medium
 ---
 
@@ -33,12 +33,12 @@ O entregável é documentação de produto pronta para o dev, em quatro peças: 
 | `/produto <pedido, link do Notion ou arquivo>` | Abre a iniciativa e roda as fases 1 a 6. |
 | `/produto <pedido 1> ; <pedido 2> ; ...` | Várias iniciativas em paralelo, 1 worker por iniciativa (seção 7). |
 | `/produto <link do Artifact> [instrução]` | Lote pós-entrega da iniciativa dona do Artifact (seção 4, "Lote pós-entrega"). |
-| `/produto` | Lista as iniciativas em `~/.claude/produto/`: fase, card, Artifact. |
+| `/produto` | Lista as iniciativas em `~/.gemini/produto/`: fase, card, Artifact. |
 | `/produto resume <slug> [instrução]` | Lê `estado.md` e continua da fase gravada. Com instrução, aplica a instrução primeiro. |
 
 ## 2. Workspace
 
-Uma pasta por iniciativa, fora dos repos: `~/.claude/produto/<slug>/`.
+Uma pasta por iniciativa, fora dos repos: `~/.gemini/produto/<slug>/`.
 
 | Caminho | Conteúdo |
 |---|---|
@@ -91,7 +91,7 @@ url, screen_dir, state_dir
 1. Crie o workspace e o `estado.md`.
 2. Leia o card com `notion-fetch` e as fontes que ele cita: PRDs, épicos anteriores, discovery. Card em branco: siga com o pedido. Card sem acesso: peça ao usuário para compartilhar ou colar o texto.
 3. Os repos vêm do pedido ou do card. Se nenhum dos dois cita repo, pergunte quais são, em 1 linha, antes do passo 4. Clone raso na scratchpad (`git clone --depth 1`). O clone local pode estar velho.
-4. Dispare `prompts/mapa-repos.md` (Haiku), um agente por grupo de repos, em paralelo. Espere os relatórios.
+4. Dispare `prompts/mapa-repos.md` (Gemini Helium (Medium)), um agente por grupo de repos, em paralelo. Espere os relatórios.
 
 ### Fase 2 — Brainstorm
 
@@ -100,7 +100,7 @@ Siga `references/brainstorm.md`. O passo seguinte é sempre a Fase 3.
 ### Fase 3 — Épico
 
 1. Escreva `<workspace>/epico.md` por `references/epico.md`.
-2. Avise em 1 linha que um revisor lê o épico e que pode voltar 1 vez com perguntas. Dispare `prompts/builder-check.md` (Opus).
+2. Avise em 1 linha que um revisor lê o épico e que pode voltar 1 vez com perguntas. Dispare `prompts/builder-check.md` (Gemini Neon (Medium)).
 3. Separe o retorno em 4 pilhas:
    - já respondido: a resposta entra no épico;
    - menor: decido e marco "(Decisão minha.)";
@@ -168,19 +168,19 @@ Roda logo depois da última rodada de QA, sem esperar aprovação do usuário. I
 
 | Trabalho | Agente |
 |---|---|
-| Brainstorm (Fase 2) | a sessão principal, `opus`, `medium` (frontmatter) |
-| Mapa dos repos, UI real | `haiku`, `medium` |
-| Builder check | `opus`, `medium` |
-| Agentes de UI, QA e correção (Fase 4) | `opus`, `medium` (usuário, 18/12/2026) |
-| Escalar UI depois de 1 falha | `opus`, `high` |
+| Brainstorm (Fase 2) | a sessão principal, `Gemini Neon (Medium)` (frontmatter) |
+| Mapa dos repos, UI real | `Gemini Helium (Medium)` |
+| Builder check | `Gemini Neon (Medium)` |
+| Agentes de UI, QA e correção (Fase 4) | `Gemini Neon (Medium)` (usuário, 18/12/2026) |
+| Escalar UI depois de 1 falha | `Gemini Neon (Medium)` |
 
 ## 7. Várias iniciativas em paralelo
 
 A sessão que recebe o pedido é o despachante. Ela não roda fase nenhuma.
 
 1. Separe o pedido em iniciativas. Uma iniciativa por card, PRD ou pedido independente.
-2. Rode `python3 ~/.claude/recurso/recurso.py worker`. O campo `livres` diz quantos workers cabem agora, no pior caso: todo build, QA e sessão Claude que já roda cresce até o pico medido, e 1 GB fica para o sistema (usuário, 18/12/2026). Limite de CPU: 1 worker por core, `cores − 2` no total, contando as sessões abertas. Swap acima de 6 GB zera as vagas.
-3. Dispare `min(livres, iniciativas)` workers, 1 por iniciativa, com `delegate_task` (`model` `opus`, `effort` `medium`). O `task` de cada um é `/produto <pedido da iniciativa>`. O worker roda as fases 1 a 6 sozinho, no workspace da iniciativa, com os próprios subagentes.
+2. Rode `python3 ~/.gemini/recurso/recurso.py worker`. O campo `livres` diz quantos workers cabem agora, no pior caso: todo build, QA e sessão Claude que já roda cresce até o pico medido, e 1 GB fica para o sistema (usuário, 18/12/2026). Limite de CPU: 1 worker por core, `cores − 2` no total, contando as sessões abertas. Swap acima de 6 GB zera as vagas.
+3. Dispare `min(livres, iniciativas)` workers, 1 por iniciativa, com `delegate_task` (`model` `Gemini Neon (Medium)`, `effort` `medium`). O `task` de cada um é `/produto <pedido da iniciativa>`. O worker roda as fases 1 a 6 sozinho, no workspace da iniciativa, com os próprios subagentes.
 4. O usuário responde os lotes de perguntas de cada worker na thread dele.
 5. Iniciativa que não coube fica na fila. A cada worker que termina, rode `recurso.py worker` de novo e dispare a próxima. Sem vaga e sem worker rodando: diga ao usuário o `motivo` do JSON em 1 linha.
 6. Ao usuário, 1 linha por worker: iniciativa e link da thread. No fim, a tabela iniciativa → card → Artifact → fase.

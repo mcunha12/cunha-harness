@@ -7,13 +7,13 @@ description: Use BEFORE implementing any change that alters behavior (feature, b
 
 Errors are prevented before the code exists. The spec and the tests come first. The code comes last and exists to make them pass. A test earns its place by catching a behavior break a user would notice.
 
-When `superpowers:test-driven-development` conflicts with this skill, this skill wins: the red-green cycle runs on integration and E2E tests, not on unit tests.
+When `superpowers:test-driven-development` conflicts with this skill, this skill wins: the red-green cycle runs on integration and E2E tests, not on unit tests. When invoked inside `/dev`, `/dev` rule 12 overrides Mode A (tests run at the end of the feature, skipping Mode B item 1). When invoked by `master-review`, run Mode B read-only (items 1, 3, and 4 — no test execution, no edits).
 
 ## The directives
 
 1. Write the spec and the tests BEFORE writing or changing any code. Run the tests and see them fail for the expected reason before implementing.
 2. Integration and E2E tests only. A unit test is allowed only for a pure function with calculation or parsing logic (money, dates, scores, parsers), and only after its failure-mode list is written.
-3. Tests use real data, anonymized. Read real records from production or preprod (read-only), mask name, CPF, e-mail, phone and address, and freeze them as fixtures. Never invent sample data when a real record exists. Never commit raw personal data.
+3. Tests use real data, anonymized. Read real records from production or preprod (read-only), mask name, CPF, e-mail, phone and address, and freeze them as fixtures. Never invent sample data when a real record exists. In greenfield repos or new domains with no existing records yet, use realistic synthetic fixtures that match the exact schema and edge cases. Never commit raw personal data.
 4. Tests never write to production. They run against local or preprod.
 5. An integration test that mocks the boundary it claims to integrate is not an integration test.
 6. Tautological tests considered harmful.

@@ -31,7 +31,7 @@ Cada item segue o formato sinal, impacto, correção. Detalhe por tecnologia em 
 - Sinal: `<input>` sem `<label for>`/`aria-label`/`aria-labelledby`. `placeholder` como único rótulo desaparece ao digitar e tem contraste baixo. Correção: `<label>` visível.
 - Sinal: nome acessível diferente do texto visível (`aria-label="Enviar formulário"` em botão com texto "Salvar"). Impacto: usuário de comando de voz diz "Salvar" e nada acontece (2.5.3 Label in Name). Correção: o nome acessível começa com o texto visível.
 - Sinal: vários links "Saiba mais" / "Clique aqui" sem contexto. Correção: texto distinto ou `aria-label` que inclua o destino.
-- Sinal: ícone SVG decorativo sem `aria-hidden="true"` e `focusable="false"`. Impacto: leitor anuncia lixo; IE/Edge legado foca o SVG. Correção: esconder.
+- Sinal: ícone SVG decorativo sem `aria-hidden="true"`. Impacto: leitor anuncia conteúdo interno ou nome de ícone sem sentido. Correção: esconder com `aria-hidden="true"`.
 - Sinal: `title` como único nome do controle. Impacto: tooltip não aparece em toque nem teclado. Correção: nome real.
 
 ### 3. ARIA (WCAG 4.1.2)
@@ -120,7 +120,7 @@ Componente de pacote externo (por exemplo `@acme/design-system`) com defeito de 
 
 ## Processo
 
-1. Leia os 4 arquivos de `~/.claude/skills/master-review/references/`: `output-contract.md`, `severity-rubric.md`, `review-rules.md`, `ownership-matrix.md`.
+1. Leia os 4 arquivos de `~/.gemini/config/skills/master-review/references/`: `output-contract.md`, `severity-rubric.md`, `review-rules.md`, `ownership-matrix.md`.
 2. Detecte a stack pela tabela de `review-rules.md`. Leia `references/generic.md` sempre. Leia `references/react.md` com `react`/`next`.
 3. Obtenha o diff. Com context packet do orquestrador, use-o. Standalone, detecte a base (`main`, `master`, `develop`) e rode `git diff $(git merge-base <base> HEAD)...HEAD`. Com `--uncommitted`, inclua staged e unstaged (`git diff HEAD`). Respeite `--path`. Sem arquivo de UI no diff (JSX/TSX/HTML/CSS/Vue/Svelte/templates), devolva `skipped_reason`.
 4. Analise cada componente do diff: a árvore renderizada, os handlers, o CSS e os estados (aberto, erro, carregando, vazio).

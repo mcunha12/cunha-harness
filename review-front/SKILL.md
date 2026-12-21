@@ -65,15 +65,15 @@ Cada item segue o formato sinal, impacto, correção. O detalhe por tecnologia f
 
 ### 8. Robustez
 - Sinal: `addEventListener`, `setInterval`, `setTimeout`, `subscribe`, `ResizeObserver` sem cleanup. Impacto: leak e handler duplicado a cada mount. Correção: retornar cleanup no effect.
-- Sinal: componente de remote de Module Federation (`loadRemoteModule`, `lazy(() => import('remote/X'))`) sem error boundary acima e sem `Suspense`. Impacto: queda do remote derruba a página inteira do host. Correção: `LABErrorBoundary` (ou o boundary do repo) em volta, no host e no wrapper do remote.
+- Sinal: componente de remote de Module Federation (`loadRemoteModule`, `lazy(() => import('remote/X'))`) sem error boundary acima e sem `Suspense`. Impacto: queda do remote derruba a página inteira do host. Correção: envolver com o ErrorBoundary do repo em volta, no host e no wrapper do remote.
 - Sinal: `lazy()` criado dentro do corpo do componente. Impacto: novo tipo de componente a cada render, remount e reload do chunk. Correção: criar no escopo do módulo. Exceção aceita quando o remote exige valor montado pelo host, com `useMemo` e dep explícita.
 - Sinal: leitura de `offsetHeight`/`getBoundingClientRect` intercalada com escrita de estilo em loop. Impacto: layout thrashing. Correção: agrupar leituras, depois escritas.
 - Sinal: formulário grande com `watch()` global ou estado controlado em todos os campos. Impacto: cada tecla renderiza o formulário inteiro. Correção: campos não controlados (`register`), `useWatch` por campo, `memo` nos blocos.
 - Sinal: `JSON.parse`, `atob` ou decode de dado externo sem try/catch. Impacto: exceção síncrona derruba a árvore React. Correção: try/catch e estado de erro local.
 
-### 9. Player e conteúdo de aula (se existir no diff)
+### 9. Player e conteúdo de mídia (só se existir no diff)
 - Sinal: iframe/player carregado de forma eager em página com vários vídeos. Correção: facade (thumbnail + clique) ou `loading="lazy"`.
-- Sinal: progresso enviado só em `beforeunload` ou só ao final. Impacto: aluno perde progresso em fechamento de aba ou queda de rede. Correção: salvar em intervalo (throttle de 10-30 s) e em `visibilitychange`, com `navigator.sendBeacon`/`keepalive`, e retomar de fonte única.
+- Sinal: progresso enviado só em `beforeunload` ou só ao final. Impacto: usuário perde progresso em fechamento de aba ou queda de rede. Correção: salvar em intervalo (throttle de 10-30 s) e em `visibilitychange`, com `navigator.sendBeacon`/`keepalive`, e retomar de fonte única.
 - Sinal: `timeupdate` com `setState` a cada evento (~4 por segundo). Correção: ref para o valor e atualizar a UI em intervalo menor.
 - Sinal: ausência de tratamento para buffering, erro de mídia e retomada. Correção: estados explícitos e retry do manifest.
 
@@ -95,7 +95,7 @@ Registre em `handoffs` com uma linha. Não desenvolva.
 
 ## Processo
 
-1. Leia os 4 arquivos de `~/.claude/skills/master-review/references/`: `output-contract.md`, `severity-rubric.md`, `review-rules.md`, `ownership-matrix.md`.
+1. Leia os 4 arquivos de `~/.gemini/config/skills/master-review/references/`: `output-contract.md`, `severity-rubric.md`, `review-rules.md`, `ownership-matrix.md`.
 2. Detecte a stack pela tabela de `review-rules.md`. Leia `references/generic.md` sempre. Leia `references/react.md` quando houver `react`/`next`. Leia `references/typescript.md` quando houver TypeScript.
 3. Obtenha o diff. Com context packet do orquestrador, use-o. Standalone, detecte a base (`main`, `master`, `develop`) e rode `git diff $(git merge-base <base> HEAD)...HEAD`. Com `--uncommitted`, inclua staged e unstaged (`git diff HEAD`). Respeite `--path`.
 4. Analise arquivo a arquivo contra o escopo. Priorize componentes, hooks, rotas, config de bundler e CSS-in-JS.
@@ -118,13 +118,12 @@ Standalone: mostre o markdown ao final. Não altere código.
 - Import estático de lib de mais de 100 KB gzip no chunk inicial.
 - `setInterval`/listener sem cleanup em componente que monta e desmonta várias vezes.
 - Mutation sem invalidação, deixando tela com dado velho após escrita.
-- Progresso do aluno salvo só no unload.
+- Progresso de mídia salvo só no unload.
 
 **MINOR**
 - `useMemo`/`useCallback` ausente em lista de 50 itens com baixo custo por item.
 - Imagem abaixo da dobra sem `loading="lazy"`.
 - `staleTime` default em dado que muda uma vez por dia.
-- `key={index}` em lista estática que nunca reordena.
 
 **NIT**
 - `memo` redundante em componente barato.
@@ -139,9 +138,9 @@ Standalone: mostre o markdown ao final. Não altere código.
 - React Compiler ativo no repo (`babel-plugin-react-compiler`) dispensa `memo`/`useMemo` manuais. Não peça.
 - `lazy()` com `useMemo` por dado montado pelo host é exceção documentada para remote que exige `dataSource`.
 - `eslint-disable exhaustive-deps` com comentário de motivo e ref estável pode ser legítimo. Reporte só se a closure obsoleta for demonstrável.
-- `LABErrorBoundary` (ou boundary equivalente do repo) fica reservado para remotes. Componente de módulo local, como modal, não precisa dele. Não peça boundary acima de código local.
-- `PageErrorFallback` com `min-height` grande em seção interna é achado de layout. Reporte quando substituir seção em vez de página ou aba.
-- Mudança de comportamento em hook compartilhado (`useFilterList`) afeta outras telas. Liste os consumidores no `problem` antes de classificar.
+- ErrorBoundary de isolamento de micro-frontend fica reservado para remotes. Componente de módulo local, como modal, não precisa dele. Não peça boundary acima de código local.
+- Fallback de erro de página inteira (com `min-height` grande) usado dentro de uma seção interna é achado de layout. Reporte quando substituir seção em vez de página ou aba.
+- Mudança de comportamento em hook compartilhado afeta outras telas. Liste os consumidores no `problem` antes de classificar.
 - Dado vindo de cache já populado (mesma `queryKey` em outro componente) elimina o waterfall aparente. Confirme as keys.
 - Bug que só aparece no `device mode` do browser não prova problema em WebView. Confirme o ambiente.
 

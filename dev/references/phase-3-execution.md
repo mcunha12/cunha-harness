@@ -28,14 +28,14 @@ enquanto houver task pending ou running:
 
    Aceita, a task ganha 1 linha em `calibration.jsonl`: modelo, complexidade e arquivos previstos contra os reais, tentativas, tokens e duração. A `/retro` lê esse arquivo.
 5. Falha:
-   - 1ª falha: redisparo um degrau acima, com o erro no prompt. Degraus: `haiku` `medium` → `sonnet` `medium` → `sonnet` `high` → `opus` `medium`. Registre a decisão.
+   - 1ª falha: redisparo um degrau acima, com o erro no prompt. Degraus: `Gemini Helium (Medium)` → `Gemini Neon (Medium)` → `Gemini Neon (Medium)` → `Gemini Neon (Medium)`. Registre a decisão.
    - 2ª falha: `devstate.py task-status <dir> <task> blocked "<motivo>"`. Avise o Marcelo. As outras tasks seguem.
 
 ## 2c. Vigia de task parada
 
 Medido em 350 tasks: mediana de 6,7 min, p90 de 26,7 min, 13 tasks acima de 45 min (máximo 377 min).
 
-1. Com a primeira task `running`, dispare em background, 1 por feature: `python3 ~/.claude/skills/dev/scripts/task_watch.py <dir>`. Não faça poll: a notificação chega na saída.
+1. Com a primeira task `running`, dispare em background, 1 por feature: `python3 ~/.gemini/config/skills/dev/scripts/task_watch.py <dir>`. Não faça poll: a notificação chega na saída.
 2. O vigia olha cada task `running` a cada 60 s, na worktree da branch `dev/<slug>/<task>` ou no repo. Atividade: arquivo alterado, commit novo, ou `heavy_lock.sh` vivo na pasta (na fila ou rodando). A espera pela trava não conta como parada.
 3. Saída 0: a fase saiu de `execution`, nenhuma task está `pending` ou `running`, ou passaram 20 min sem task `running` (QA em lote, por exemplo). Nada a fazer; o loop da seção 1 relança o vigia quando houver task `running` de novo.
 4. Saída 3, com `PARADA <task>: …` por task: pare o agente da task (TaskStop) e aplique a regra de falha da seção 2, passo 5. O `retry_context` diz "a tentativa anterior parou sem atividade por 20 min; o working tree guarda o que ela fez". Avise o Marcelo em 1 linha e relance o vigia.
@@ -60,7 +60,7 @@ Rodam quando todas as tasks estão `done`.
 
 1. Antes de gerar qualquer relatório do gate, `devstate.py gate-status <dir> final running`. O comando cria `reviews/` e `final-tests/`. `devstate.py status <dir>` avisa quando o relatório do gate é mais novo que o checkpoint.
 2. Em cada repo, na branch da feature, pelo `gate` do `plan.json`:
-   - `curto`: rode `python3 ~/.claude/skills/dev/scripts/gate_scope.py --repo <repo> --base <base>` e passe a lista `only` da saída: `master-review --curto --only <lista> --base <base> --spec <dir>/spec.md --overrides <review.overrides do plano>`. Lista vazia: omita `--only`. Os `motivos` da saída vão para `decisions.jsonl`;
+   - `curto`: rode `python3 ~/.gemini/config/skills/dev/scripts/gate_scope.py --repo <repo> --base <base>` e passe a lista `only` da saída: `master-review --curto --only <lista> --base <base> --spec <dir>/spec.md --overrides <review.overrides do plano>`. Lista vazia: omita `--only`. Os `motivos` da saída vão para `decisions.jsonl`;
    - `lean`: `master-review --lean --base <base> --spec <dir>/spec.md --overrides <review.overrides do plano>`;
    - `full`: o mesmo comando sem `--lean`.
 
@@ -68,7 +68,7 @@ Rodam quando todas as tasks estão `done`.
 3. Antes dos especialistas rodam `fixture_pii.py` e, em repo com setup do Impeccable, o `impeccable detect` (`references/impeccable.md`). O que eles acham não é reportado de novo.
 4. QA (`devstate.py qa-round <dir> gate`): passo 8b da master-review, com os `tasks/*/steps.json`, regras do "Fast QA" de `references/regras-globais.md` com a prioridade de tela da spec no lugar da ordem fixa (fluxo inteiro no dispositivo prioritário nas orientações da spec, screenshot das telas alteradas nos outros dispositivos e orientações da spec), dentro de `heavy_lock.sh --kind qa`.
 5. O test-audit da master-review roda sem o item 1 do Mode B (ordem dos commits): no /dev, os testes entram depois do código.
-6. Uma rodada de correção: lote com BLOCKER ou MAJOR em Sonnet `medium` (Marcelo, 18/12/2026), conferido por Opus `high` (passo 11 da master-review). Sem BLOCKER e sem MAJOR depois dela: `gate-status passed`, só com `gate-qa.json` do commit HEAD (master-review, passo 11.6). O `gate-status final passed` recusa: mais de 3 rodadas em `gate-qa.json`, `commit` diferente do HEAD, menos linhas `task: gate` que agentes, menos linhas da feature no ledger que BLOCKER e MAJOR confirmados, e falta de `reviews/<repo>.md` ou `final-tests/<repo>.md`. O que sobrar: `gate-status blocked` e a lista vai ao Marcelo.
+6. Uma rodada de correção: lote com BLOCKER ou MAJOR em Gemini Neon (Medium) (Marcelo, 18/12/2026), conferido por Gemini Neon (Medium) (passo 11 da master-review). Sem BLOCKER e sem MAJOR depois dela: `gate-status passed`, só com `gate-qa.json` do commit HEAD (master-review, passo 11.6). O `gate-status final passed` recusa: mais de 3 rodadas em `gate-qa.json`, `commit` diferente do HEAD, menos linhas `task: gate` que agentes, menos linhas da feature no ledger que BLOCKER e MAJOR confirmados, e falta de `reviews/<repo>.md` ou `final-tests/<repo>.md`. O que sobrar: `gate-status blocked` e a lista vai ao Marcelo.
 7. Grave o relatório em `reviews/<repo>.md`.
 8. Teto de 3 rodadas de QA por gate (task e lote: 2). Na quarta falha do gate, o orquestrador para e mostra ao Marcelo cada passo que falha, marcado como `app`, `roteiro` ou `carga`.
 

@@ -1,6 +1,6 @@
 # Builder check do épico (Fase 3)
 
-Agente: `model: "opus"`, `effort: "medium"`. Um disparo, depois da primeira versão do épico.
+Agente: `model: "Gemini Neon (Medium)"`, `effort: "medium"`. Um disparo, depois da primeira versão do épico.
 
 ```
 You are a talented [DOMÍNIO, ex.: "full-stack software engineer (NestJS backends, BFF, React web app, microservice-based access control)"]. You've been handed a design document and asked to put together a plan to build what it describes. You will not be able to talk to the person who wrote it.

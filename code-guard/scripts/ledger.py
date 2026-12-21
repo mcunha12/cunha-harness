@@ -18,7 +18,7 @@ PREFIX_RE = re.compile(r"^- \[([A-Z0-9]+)\]")
 
 
 def home():
-    return os.environ.get("CODE_GUARD_HOME", os.path.expanduser("~/.claude/code-guard"))
+    return os.environ.get("CODE_GUARD_HOME", os.path.expanduser("~/.gemini/code-guard"))
 
 
 def slug(text):
@@ -216,7 +216,7 @@ def main(argv=None):
         out = args.out or os.path.join(os.path.dirname(os.path.abspath(args.guard)), "guard-rules.json")
         print(json.dumps({"rules": len(write_guard_rules(args.guard, domains, out)["rules"]), "out": out}))
     elif args.cmd == "unused":
-        fdir = args.feature_dir or os.path.expanduser(f"~/.claude/dev/features/{args.feature}")
+        fdir = args.feature_dir or os.path.expanduser(f"~/.gemini/dev/features/{args.feature}")
         print(json.dumps(unused(args.feature, fdir), ensure_ascii=False))
     elif args.cmd == "triggers":
         print(json.dumps(triggers(args.threshold, args.min_tasks), ensure_ascii=False))

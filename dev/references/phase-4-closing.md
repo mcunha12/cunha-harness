@@ -39,7 +39,7 @@ Logo depois de abrir o MR de cada repo:
 Merge não é deploy. A limpeza só roda com o conteúdo provado em produção.
 
 1. O plano grava em `plan.json` o `deploy_check` de cada repo: o comando ou a consulta que prova a versão em produção (tabela da migration via `to_regclass`, versão da edge function, SHA do build publicado, endpoint que devolve o campo novo).
-2. Rode o `deploy_check` com um agente `haiku` `low`. Passo manual pendente (migration, edge) já tem issue pela seção 1; ele não bloqueia a limpeza do código, que já está no `main`.
+2. Rode o `deploy_check` com um agente `Gemini Helium (Medium)`. Passo manual pendente (migration, edge) já tem issue pela seção 1; ele não bloqueia a limpeza do código, que já está no `main`.
 3. `gh run list --branch main --limit 5 --json workflowName,conclusion,headSha`, filtrado pelo SHA do merge: CI e Deploy têm de estar `success`. `devstate.py close <dir> <repo> '{"status": "cleaned"}'` recusa se algum não estiver (repo GitHub).
 4. Deploy não provado em 24 h: `close ... '{"status": "deploy_pending"}'`, avise o Marcelo, não limpe.
 

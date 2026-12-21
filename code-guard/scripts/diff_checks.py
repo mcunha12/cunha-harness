@@ -29,7 +29,7 @@ COVERAGE_KEY = re.compile(r"\b(branches|functions|lines|statements|fail_under|th
 
 
 def home():
-    return os.environ.get("CODE_GUARD_HOME", os.path.expanduser("~/.claude/code-guard"))
+    return os.environ.get("CODE_GUARD_HOME", os.path.expanduser("~/.gemini/code-guard"))
 
 
 def learned_checks():

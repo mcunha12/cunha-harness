@@ -1,6 +1,6 @@
 ---
 name: review-clean
-description: Revisa design de função e classe (SOLID pragmático, smells de Fowler, efeitos colaterais, fluxo de controle, functional core, value objects) em diff ou PR. Acione em "revisa o design desse código", "esse service está com responsabilidade demais?", /review-clean, ou via master-review. Cobre SRP, OCP, LSP, ISP, DIP em nível de classe, long method, parameter list, flag arguments, feature envy, data clumps, message chains, side effect oculto, violação de CQS, mutação de parâmetro, aninhamento, null ambíguo, primitive obsession conceitual. Não cobre naming e complexidade cognitiva (review-legibilidade), fronteiras entre módulos e camadas (review-modularidade), duplicação (review-dry), tipos (review-tipagem).
+description: Revisa design de função e classe (SOLID pragmático, smells práticos, efeitos colaterais, design de retorno, functional core, value objects de alto risco) em diff ou PR. Acione em "revisa o design desse código", "esse service está com responsabilidade demais?", /review-clean, ou via master-review. Cobre SRP, OCP, LSP, ISP, DIP em nível de classe, long method, parameter list, flag arguments, data clumps, message chains, dead code, side effect oculto, violação de CQS, mutação de parâmetro, estado global mutável, null ambíguo, primitive obsession de alto risco. Não cobre naming, aninhamento e complexidade cognitiva (review-legibilidade), fronteiras entre módulos e camadas (review-modularidade), excesso de engenharia arquitetural (review-arquitetura), duplicação (review-dry), tipos (review-tipagem).
 argument-hint: "[--base <branch>] [--path <glob>] [--uncommitted]"
 ---
 
@@ -14,11 +14,11 @@ Avaliar o design de funções, classes e componentes que o diff cria ou altera. 
 
 Cada item segue: sinal no código, impacto, correção típica.
 
-### 1. SRP: mais de um motivo de mudança
+### 1. SRP: mais de um motivo de mudança (inclui functional core, imperative shell)
 
 - Sinal: classe ou função cujo corpo mistura IO (HTTP, banco, fila), regra de negócio e formatação. Service com métodos que não compartilham campos de estado. Nome terminado em `Manager`/`Handler`/`Helper`/`Processor` com 6+ responsabilidades. Imports de 4+ domínios distintos.
 - Impacto: toda mudança de regra reabre código de infra. Testes exigem 5 mocks.
-- Correção: separar por motivo de mudança. Regra em função pura ou classe de domínio, IO em adapter, formatação em apresentador. Separação sem ganho de teste ou de mudança fica como está.
+- Correção: separar por motivo de mudança usando *functional core, imperative shell* — o shell lê os dados, chama função pura `decide(input): Decision`, e executa a decisão (em UI: hook de fetch na borda, função pura de cálculo no centro, componente apresentacional). Separação sem ganho de teste ou de mudança fica como está.
 
 ### 2. OCP: switch/if por tipo repetido
 
@@ -44,20 +44,14 @@ Cada item segue: sinal no código, impacto, correção típica.
 - Impacto: teste sem mock global é impossível. Troca de vendor reescreve a regra.
 - Correção: receber a dependência por construtor (ou parâmetro), depender de interface mínima, injetar relógio e gerador de id. DIP entre camadas e módulos pertence a review-modularidade.
 
-### 6. Smells de Fowler (reportar com sinal concreto)
+### 6. Smells práticos (reportar com sinal concreto)
 
 - Long method: função com 50+ linhas e 3+ níveis de abstração. Corrija com extração por intenção, não por tamanho.
 - Long parameter list: 4+ parâmetros posicionais, ou 3+ do mesmo tipo (`string, string, string`). Correção: objeto de parâmetros nomeado.
 - Flag arguments: `doThing(x, true)`. Impacto: dois comportamentos em uma função, chamada ilegível. Correção: duas funções.
-- Feature envy: método que usa mais campos de outro objeto que do próprio. Correção: mover o método para o dono dos dados.
 - Data clumps: o mesmo grupo de 3+ campos viaja junto por várias assinaturas (`start`, `end`, `timezone`). Correção: objeto/value object.
-- Divergent change: uma classe que muda por razões distintas a cada PR. Correção: dividir (SRP).
-- Temporary field: campo da classe usado só em um fluxo e `undefined` nos outros. Correção: extrair classe ou passar por parâmetro.
 - Message chains (Demeter): `a.getB().getC().doD()` atravessando 3+ objetos. Impacto: o caller conhece a estrutura interna. Correção: método delegador no dono. Encadeamento fluente de API desenhada para isso (builder, query builder, array methods) está correto.
-- Middle man: classe que só delega. Correção: remover o intermediário.
-- Refused bequest: subclasse que ignora ou desabilita a maioria da base. Correção: composição.
-- Speculative generality: parâmetro, hook, interface ou generic sem segundo uso. Correção: remover.
-- Dead code: função, branch, export, parâmetro sem uso. Correção: remover (git guarda o histórico).
+- Dead code: função, branch, export, parâmetro ou flag sem uso. Correção: remover (git guarda o histórico).
 
 ### 7. Efeitos colaterais e estado
 
@@ -67,29 +61,24 @@ Cada item segue: sinal no código, impacto, correção típica.
 - Sinal: mutação de parâmetro (`arr.sort()`, `obj.field = ...`, `push` em argumento). Impacto: o caller perde o dado original. Correção: copiar (`[...arr].sort()`, `toSorted`, spread) ou retornar novo valor.
 - Sinal: estado global mutável (`let cache = {}` no módulo, singleton com campos escritos por requests). Impacto: vazamento entre requests e entre testes. Correção: injetar o estado, escopo por request, ou módulo imutável.
 
-### 8. Fluxo de controle
+### 8. Design de retorno
 
-- Sinal: `if` aninhado em 3+ níveis, `else` depois de `return`, pirâmide de `try/catch`. Correção: guard clauses no início, retorno antecipado, extração de ramo.
 - Sinal: `null` com 2+ significados (ausente, erro, vazio). Impacto: o caller trata um deles por acaso. Correção: `Result`/union discriminada (`{ ok: true, value } | { ok: false, error }`), exceção de domínio tipada, ou `Optional` explícito.
 - Sinal: booleano de retorno com sentido de erro (`return false` quando falha). Correção: erro explícito com a causa.
+*(Aninhamento de `if` e `else` após `return` pertencem a `review-legibilidade`.)*
 
-### 9. Functional core, imperative shell
+### 9. Primitive obsession de alto risco
 
-- Sinal: regra de decisão misturada com leitura de banco e chamada HTTP na mesma função. Impossível testar sem mock.
-- Correção: o shell lê os dados, chama função pura `decide(input): Decision`, e executa a decisão. O core não importa IO.
-- Aplicação em UI: hook de efeito e fetch na borda, função pura de cálculo no centro, componente apresentacional.
-
-### 10. Primitive obsession conceitual
-
-- Sinal: CPF, e-mail, dinheiro, período, percentual, id de matrícula como `string`/`number` crus com validação repetida em volta. `amount: number` com centavos e reais misturados.
-- Impacto: valor inválido circula pelo sistema. Parâmetros trocados de ordem compilam.
-- Correção: value object com construtor que valida (`Money.fromCents`, `Cpf.parse`), imutável, com igualdade por valor. Branded types para ids são de review-tipagem.
+- Sinal: conceito com risco real de unidade trocada ou validação crítica repetida (dinheiro em centavos vs reais, CPF/CNPJ, período com timezone, percentual) trafegando como `string`/`number` crus com validação duplicada em volta.
+- Impacto: valor inválido circula pelo sistema ou unidades diferentes são somadas sem erro de compilação.
+- Correção: value object com construtor que valida (`Money.fromCents`, `Cpf.parse`), imutável, com igualdade por valor. Não cobre value object para strings simples de CRUD (nome, título, observação). Branded types para ids são de review-tipagem.
 
 ## Fora de escopo
 
 | Tema | Dono |
 |---|---|
-| Naming, complexidade cognitiva, ordem de leitura | review-legibilidade |
+| Naming, complexidade cognitiva, aninhamento e ordem de leitura | review-legibilidade |
+| Excesso de engenharia arquitetural | review-arquitetura |
 | Fronteiras entre módulos/camadas/repos, ciclos, DIP entre camadas | review-modularidade |
 | Regra de negócio duplicada, abstração prematura | review-dry |
 | Branded types, `any`, `as`, unions e exaustividade como tema de tipos | review-tipagem |
@@ -102,7 +91,7 @@ Value object e primitive obsession conceitual pertencem a esta skill. Branded ty
 
 ## Processo
 
-1. Leia os 4 arquivos de `~/.claude/skills/master-review/references/`: `output-contract.md`, `severity-rubric.md`, `review-rules.md`, `ownership-matrix.md`.
+1. Leia os 4 arquivos de `~/.gemini/config/skills/master-review/references/`: `output-contract.md`, `severity-rubric.md`, `review-rules.md`, `ownership-matrix.md`.
 2. Detecte a stack pela tabela de `review-rules.md`. Leia `references/generic.md` sempre. Leia o reference da tecnologia detectada, entre `typescript.md`, `react.md`, `nestjs.md` e `python.md`. Liste os carregados em `stack_references_loaded`.
 3. Obtenha o diff. Com context packet do orquestrador, use o packet. Standalone, detecte a base (`main`, `master` ou `develop`; `--base` vence) e rode `git diff $(git merge-base <base> HEAD)...HEAD`. Com `--uncommitted`, inclua staged e unstaged (`git diff HEAD`) e arquivos novos não rastreados. `--path` filtra por glob.
 4. Para cada função, classe ou componente alterado, leia o arquivo inteiro. O hunk não mostra campos de estado, dependências nem os outros métodos.
@@ -111,7 +100,7 @@ Value object e primitive obsession conceitual pertencem a esta skill. Branded ty
 7. Classifique pela rubrica abaixo e pelo `severity-rubric.md`.
 8. Emita no formato do `output-contract.md`: bloco JSON, depois markdown. Prefixo dos ids: `CLN`. Standalone: mostre o markdown ao final e não altere código.
 
-Categorias (`category`): `SRP`, `OCP`, `LSP`, `ISP`, `DIP`, `long-method`, `parameter-list`, `flag-argument`, `feature-envy`, `data-clumps`, `divergent-change`, `temporary-field`, `message-chain`, `middle-man`, `refused-bequest`, `speculative-generality`, `dead-code`, `side-effect`, `CQS`, `mutacao-de-parametro`, `estado-global`, `aninhamento`, `null-ambiguo`, `functional-core`, `primitive-obsession`.
+Categorias (`category`): `SRP`, `OCP`, `LSP`, `ISP`, `DIP`, `long-method`, `parameter-list`, `flag-argument`, `data-clumps`, `message-chain`, `dead-code`, `side-effect`, `CQS`, `mutacao-de-parametro`, `estado-global`, `null-ambiguo`, `functional-core`, `primitive-obsession`.
 
 ## Rubrica de severidade do tema
 
@@ -130,12 +119,9 @@ Categorias (`category`): `SRP`, `OCP`, `LSP`, `ISP`, `DIP`, `long-method`, `para
 **MINOR**
 - Função com 5 parâmetros posicionais criada no diff.
 - Flag argument booleano novo em função com 2 callers.
-- Aninhamento de 4 níveis resolvível com guard clauses.
-- Feature envy em método recém-criado.
-- Value object ausente para `period` com 3 campos (start, end, tz) repetidos em 5 assinaturas.
+- Value object ausente para dinheiro ou `period` com 3 campos (start, end, tz) repetidos em 5 assinaturas.
 
 **NIT**
-- Middle man pequeno.
 - Dead code de 2 linhas no hunk.
 - Parâmetro opcional sem uso.
 

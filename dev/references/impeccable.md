@@ -1,6 +1,6 @@
 # Impeccable no /dev
 
-Vale só para repo com setup: `PRODUCT.md` ou `DESIGN.md` na raiz. O `state.json` guarda isso em `repos.<repo>.impeccable`. Launcher: `~/.claude/skills/impeccable/scripts/impeccable`, com o cwd no repo.
+Vale só para repo com setup: `PRODUCT.md` ou `DESIGN.md` na raiz. O `state.json` guarda isso em `repos.<repo>.impeccable`. Launcher: `~/.gemini/config/skills/impeccable/scripts/impeccable`, com o cwd no repo.
 
 | Fase | Quem | O que faz |
 |---|---|---|

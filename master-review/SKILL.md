@@ -1,36 +1,36 @@
 ---
 name: master-review
-description: Orquestra o swarm de code review. Escolhe os especialistas review-* que se aplicam ao diff, roda todos em paralelo (scan em Haiku), deduplica, verifica cada BLOCKER/MAJOR em Opus, cataloga as tasks e dispara agents de correção (Sonnet medium para BLOCKER/MAJOR, conferidos por Opus high), sem commitar. Use com /master-review ou ao pedir "revisão completa", "roda todos os revisores", "master review desse MR". Para um tema só, use o especialista direto (/review-seguranca etc.).
+description: Orquestra o swarm de code review. Escolhe os especialistas review-* que se aplicam ao diff, roda todos em paralelo (scan em Gemini Helium (Medium)), deduplica, verifica cada BLOCKER/MAJOR em Gemini Neon (Medium), cataloga as tasks e dispara agents de correção (Gemini Neon (Medium) para BLOCKER/MAJOR, conferidos por Gemini Neon (Medium)), sem commitar. Use com /master-review ou ao pedir "revisão completa", "roda todos os revisores", "master review desse MR". Para um tema só, use o especialista direto (/review-seguranca etc.).
 argument-hint: "[--curto] [--lean] [--roast] [--overrides tema:esforço,...] [--scan-effort low|medium] [--base <branch>] [--path <glob>] [--full] [--only a,b] [--skip a,b] [--severity MAJOR] [--report-only] [--uncommitted] [--mr <id>] [--post]"
-model: opus
+model: Gemini Neon (Medium)
 effort: medium
 ---
 
 # master-review
 
-O orquestrador roda em Opus `medium`. Ele lê o diff, decide quais especialistas rodar, dispara o scan em paralelo, consolida, verifica e corrige. O fluxo padrão termina com o código corrigido no working tree e um relatório. Nada vai para commit.
+O orquestrador roda em Gemini Neon (Medium). Ele lê o diff, decide quais especialistas rodar, dispara o scan em paralelo, consolida, verifica e corrige. O fluxo padrão termina com o código corrigido no working tree e um relatório. Nada vai para commit.
 
 ## Modelos (fixos, 12/11/2026)
 
-Haiku lê, Opus julga. O Opus nunca abre arquivo nem lê o diff inteiro: recebe só o pacote de evidência.
+Gemini Helium (Medium) lê, Gemini Neon (Medium) julga. O Gemini Neon (Medium) nunca abre arquivo nem lê o diff inteiro: recebe só o pacote de evidência.
 
-Esta tabela vale sobre o modelo da sessão, o `~/.claude/CLAUDE.md` e a memória. Toda chamada Agent passa `model` e `effort` explícitos.
+Esta tabela vale sobre o modelo da sessão, o `~/.gemini/CLAUDE.md` e a memória. Toda chamada Agent passa `model` e `effort` explícitos.
 
 | Papel | Agent tool |
 |---|---|
-| Orquestrador e juiz de BLOCKER/MAJOR (passo 8) | a sessão, `model: opus` e `effort: medium` no frontmatter |
-| Coleta de evidência para o juiz (passo 8) | `model: "haiku"`, `effort: "medium"` |
-| Scan de cada especialista | `model: "haiku"`, `effort` de `--scan-effort`. Sem a flag: `low` em diff pequeno sem tema crítico, senão `medium` |
-| Scan de `review-roast` e Spec | `model: "haiku"`, `effort: "medium"` |
-| Scan de `review-ux` (UI) | `model: "sonnet"`, `effort: "medium"` |
-| Tema com override (scan e verificação daquele tema) | `model: "opus"`, `effort: "high"` ou `"xhigh"`, conforme o override |
-| Correção de lote com BLOCKER ou MAJOR | `model: "sonnet"`, `effort: "medium"` |
-| Correção de lote só com MINOR ou NIT | `model: "haiku"`, `effort: "medium"` |
-| Conferência das correções de BLOCKER e MAJOR | 1 agente `model: "opus"`, `effort: "medium"`, só com o pacote de evidência |
+| Orquestrador e juiz de BLOCKER/MAJOR (passo 8) | a sessão, `model: Gemini Neon (Medium)` e `effort: medium` no frontmatter |
+| Coleta de evidência para o juiz (passo 8) | `model: "Gemini Helium (Medium)"`, `effort: "medium"` |
+| Scan de cada especialista | `model: "Gemini Helium (Medium)"`, `effort` de `--scan-effort`. Sem a flag: `low` em diff pequeno sem tema crítico, senão `medium` |
+| Scan de `review-roast` e Spec | `model: "Gemini Helium (Medium)"`, `effort: "medium"` |
+| Scan de `review-ux` (UI) | `model: "Gemini Neon (Medium)"`, `effort: "medium"` |
+| Tema com override (scan e verificação daquele tema) | `model: "Gemini Neon (Medium)"`, `effort: "medium"` ou `"xhigh"`, conforme o override |
+| Correção de lote com BLOCKER ou MAJOR | `model: "Gemini Neon (Medium)"`, `effort: "medium"` |
+| Correção de lote só com MINOR ou NIT | `model: "Gemini Helium (Medium)"`, `effort: "medium"` |
+| Conferência das correções de BLOCKER e MAJOR | 1 agente `model: "Gemini Neon (Medium)"`, `effort: "medium"`, só com o pacote de evidência |
 
 Decisão de modelo do Marcelo registrada em `decisions.jsonl` da feature vale sobre esta tabela. Chamado pelo /dev, leia o campo `models` da última decisão e use só esses modelos.
 
-Override de tema: `--overrides seguranca:xhigh,migrations:high`. O /dev passa o override que o plano gravou. Sem a flag, o orquestrador aplica a mesma régua: diff que toca autenticação ou autorização, dinheiro, dado de usuário, migration ou dado irreversível, ou contrato entre serviços sobe o especialista daquele tema para Opus `high`. `xhigh` só vem pela flag. Registre cada override e o motivo no relatório.
+Override de tema: `--overrides seguranca:xhigh,migrations:high`. O /dev passa o override que o plano gravou. Sem a flag, o orquestrador aplica a mesma régua: diff que toca autenticação ou autorização, dinheiro, dado de usuário, migration ou dado irreversível, ou contrato entre serviços sobe o especialista daquele tema para Gemini Neon (Medium). `xhigh` só vem pela flag. Registre cada override e o motivo no relatório.
 
 ## Argumentos
 
@@ -56,8 +56,8 @@ Override de tema: `--overrides seguranca:xhigh,migrations:high`. O /dev passa o 
 
 Leia, nesta ordem, e faça merge (o repo sobrescreve o global):
 
-1. `~/.claude/review.config.yml` (global)
-2. `<repo>/.claude/review.config.yml`
+1. `~/.gemini/review.config.yml` (global)
+2. `<repo>/.gemini/review.config.yml`
 
 Se nenhum existir, ofereça criar o do repo a partir de `references/review.config.template.yml` e siga com os padrões. Campos em `references/review.config.template.yml`.
 
@@ -80,10 +80,10 @@ Monte um bloco de texto com:
 - `repo`: `basename` do toplevel; `branch`; `base`.
 - `stack`: detectada pela tabela de `references/review-rules.md` (manifestos, deps, configs). Liste as tecnologias com versão.
 - `repo_role`: config, ou inferência pelo README e pelas deps (texto livre). Marque "inferido" quando for inferência.
-- `conventions`: campo da config + `CLAUDE.md` do repo (resuma em até 15 linhas os pontos que afetam revisão).
+- `conventions`: campo da config + `CLAUDE.md`/`GEMINI.md` do repo (resuma em até 15 linhas os pontos que afetam revisão).
 - `related_repos`: caminhos da config.
 - `files`: lista de arquivos do escopo, com `+/-` linhas.
-- `overlay`: rode `python3 ~/.claude/skills/code-guard/scripts/overlay.py match <repo>`. Com resultado, leia `<dir>/<file>` e acrescente as regras da empresa a `conventions`.
+- `overlay`: rode `python3 ~/.gemini/config/skills/code-guard/scripts/overlay.py match <repo>`. Com resultado, leia `<dir>/<file>` e acrescente as regras da empresa a `conventions`.
 - `diff_path`: salve o diff em `<scratchpad>/master-review/<run>/diff.patch` e passe o caminho. Não cole diff grande no prompt.
 
 ### 3. Roteamento
@@ -92,7 +92,7 @@ Decida os agentes e imprima a tabela `agente → motivo` / `pulado porque`.
 
 | Agente | Roda quando |
 |---|---|
-| seguranca, legibilidade, comentarios, clean, dry, escopo | sempre que houver código-fonte no escopo |
+| seguranca, legibilidade, comentarios, clean, dry | sempre que houver código-fonte no escopo |
 | test-audit | arquivos de `src` ou de teste mudaram |
 | tipagem | linguagem tipada (TS, Python anotado) |
 | resiliencia, observabilidade | código server-side (Nest, Express, workers, consumers) ou client HTTP |
@@ -110,7 +110,7 @@ Aplique `skip_agents`, `--only` e `--skip` depois da tabela. Com `--curto`, a ta
 
 ### 3b. Checagens determinísticas (todo modo)
 
-Antes do scan, rode `python3 ~/.claude/skills/code-guard/scripts/diff_checks.py run --repo <repo> --base <base> [--uncommitted]`. Os achados (régua afrouxada: `@ts-ignore`, `eslint-disable` sem motivo, teste com `skip`/`only`, cobertura reduzida, lint ou `strict` afrouxado, e as checagens aprendidas) entram direto na coleta como MAJOR `confirmado`, nível de prova 2. Passe a lista aos especialistas: eles não reportam de novo o que a checagem já pegou.
+Antes do scan, rode `python3 ~/.gemini/config/skills/code-guard/scripts/diff_checks.py run --repo <repo> --base <base> [--uncommitted]`. Os achados (régua afrouxada: `@ts-ignore`, `eslint-disable` sem motivo, teste com `skip`/`only`, cobertura reduzida, lint ou `strict` afrouxado, e as checagens aprendidas) entram direto na coleta como MAJOR `confirmado`, nível de prova 2. Passe a lista aos especialistas: eles não reportam de novo o que a checagem já pegou.
 
 ### 4. Scan em paralelo
 
@@ -122,25 +122,23 @@ Modo: subagent do master-review. Não altere código. Não pergunte nada.
 Context packet:
 <packet>
 Diff: leia <diff_path>. Arquivos do seu escopo: <lista>.
-Referências compartilhadas: ~/.claude/skills/master-review/references/
+Referências compartilhadas: ~/.gemini/config/skills/master-review/references/
 Devolva SOMENTE o bloco ```json do output contract (sem o markdown).
 ```
 
 Com `--lean`, acrescente ao prompt: "Modo lean: devolva só achados BLOCKER e MAJOR."
 
-escopo: acrescente ao prompt a fonte do pedido, na ordem da skill: spec, task e `done_when` do /dev, descrição do MR ou mensagens de commit.
-
-roast: `model: "haiku"`, `effort: "medium"`. O context packet vai sem `conventions` e sem overlay: o roast lê o diff como revisor externo. Acrescente a spec da feature quando houver.
+roast: `model: "Gemini Helium (Medium)"`, `effort: "medium"`. O context packet vai sem `conventions` e sem overlay: o roast lê o diff como revisor externo. Acrescente a spec da feature quando houver.
 
 Diff com mais de ~1.500 linhas: fatie por grupos de arquivos coesos (mesmo diretório/feature) e dispare um subagent por fatia do mesmo especialista. O teto é 20 subagents simultâneos. Acima disso, rode em ondas.
 
 front e a11y: acrescente ao prompt "Viewports de referência, nesta ordem: iPhone SE (375×667), iPhone 18 Pro Max (440×956), tablet baixa resolução (768×1024), tablet alta resolução (1024×1366), desktop baixa resolução (1280×720) e desktop alta resolução (1920×1080), nas orientações que o produto comporta (a spec diz quais; sem spec, retrato e paisagem). Avalie layout, overflow, texto cortado e alvos de toque em cada um. Qualquer render no navegador é headless."
 
-test-audit: dispare um subagent `model: "haiku"`, `effort: "medium"` que carrega a skill `test-audit` e roda o **Mode B (conference gate)** só em modo leitura: itens 1, 3 e 4 (ordem dos commits, fixtures com PII, classificação de cada teste adicionado ou alterado). Chamado pelo /dev, o item 1 fica fora: no /dev os testes entram no fim da feature, depois do código. Ele não roda testes e não edita. O resultado passa pelo adapter de `references/test-audit-adapter.md`.
+test-audit: dispare um subagent `model: "Gemini Helium (Medium)"`, `effort: "medium"` que carrega a skill `test-audit` e roda o **Mode B (conference gate)** só em modo leitura: itens 1, 3 e 4 (ordem dos commits, fixtures com PII, classificação de cada teste adicionado ou alterado). Chamado pelo /dev, o item 1 fica fora: no /dev os testes entram no fim da feature, depois do código. Ele não roda testes e não edita. O resultado passa pelo adapter de `references/test-audit-adapter.md`.
 
 ### 4b. Eixo Spec (com `--spec`)
 
-Dispare um agente `model: "haiku"`, `effort: "medium"`, com o prompt de `references/spec-review.md`, a spec e o diff. Ele lista requisito faltando, escopo a mais e implementação errada, cada um citando a linha da spec. Prefixo `SPEC`. O relatório tem uma seção própria "Spec": esses achados não entram na dedup com os especialistas. BLOCKER e MAJOR do Spec passam pela verificação do passo 8.
+Dispare um agente `model: "Gemini Helium (Medium)"`, `effort: "medium"`, com o prompt de `references/spec-review.md`, a spec e o diff. Ele lista requisito faltando, escopo a mais e implementação errada, cada um citando a linha da spec. Prefixo `SPEC`. O relatório tem uma seção própria "Spec": esses achados não entram na dedup com os especialistas. BLOCKER e MAJOR do Spec passam pela verificação do passo 8.
 
 ### 5. Coleta e validação
 
@@ -158,7 +156,7 @@ Quando dois agentes pedem coisas opostas no mesmo trecho (dry quer extrair, legi
 
 ### 8. Verificação (obrigatória)
 
-Para cada BLOCKER e MAJOR, um agente Haiku `medium` abre o arquivo e monta o pacote de evidência: `arquivo:linha`, o trecho, caller, callee e config relevantes, e o caso que tornaria o achado falso. O orquestrador (Opus `medium`) julga só pelo pacote, sem abrir arquivo, e confirma. Pacote insuficiente: pede ao mesmo Haiku (SendMessage) o trecho que falta. Resultado por achado: `confirmado`, `rebaixado para <nível>` ou `descartado`, sempre com o motivo em uma linha. Achado de tema com override: dispare 1 agente Opus com o esforço do override para verificar os achados daquele tema, com a mesma escada de prova.
+Para cada BLOCKER e MAJOR, um agente Gemini Helium (Medium) abre o arquivo e monta o pacote de evidência: `arquivo:linha`, o trecho, caller, callee e config relevantes, e o caso que tornaria o achado falso. O orquestrador (Gemini Neon (Medium)) julga só pelo pacote, sem abrir arquivo, e confirma. Pacote insuficiente: pede ao mesmo Gemini Helium (Medium) (SendMessage) o trecho que falta. Resultado por achado: `confirmado`, `rebaixado para <nível>` ou `descartado`, sempre com o motivo em uma linha. Achado de tema com override: dispare 1 agente Gemini Neon (Medium) com o esforço do override para verificar os achados daquele tema, com a mesma escada de prova.
 
 Registre o nível de prova (`proof_level`, escada em `references/severity-rubric.md`):
 
@@ -174,37 +172,37 @@ BLOCKER exige nível 4 ou mais. Abaixo disso, escreva o script curto que prova o
 
 ### 8b. Revisão visual em celular (obrigatória com UI no diff)
 
-Diff com componente, página ou estilo: o orquestrador sobe o app (comando, URL e login de `~/.claude/dev/repos/<repo>/run.json` quando existir) e percorre cada tela alterada pelo fluxo real de cliques, nos 6 aparelhos, nas orientações que o produto comporta (`~/.claude/skills/dev/references/regras-globais.md`, seção 4): celular, depois tablet, depois desktop, retrato primeiro. Build, servidor e navegador rodam dentro de um único `~/.claude/skills/dev/scripts/heavy_lock.sh --kind qa bash -c '…'`, que derruba o servidor no fim: 1 QA por vez na máquina. Chamado pelo /dev, o QA é o runner Playwright do repo, com a lista de checks de `tasks/*/steps.json` e as regras do "Fast QA" de `~/.claude/skills/dev/references/regras-globais.md` (plano e eventos em `qa_events.py`, causa `app`, `roteiro` ou `carga` com retest solo, `devstate.py qa-round <dir> gate` a cada rodada). Fora do /dev, em repo sem runner Playwright, use o `mobile_flow.py`:
+Diff com componente, página ou estilo: o orquestrador sobe o app (comando, URL e login de `~/.gemini/dev/repos/<repo>/run.json` quando existir) e percorre cada tela alterada pelo fluxo real de cliques, nos 6 aparelhos, nas orientações que o produto comporta (`~/.gemini/config/skills/dev/references/regras-globais.md`, seção 4): celular, depois tablet, depois desktop, retrato primeiro. Build, servidor e navegador rodam dentro de um único `~/.gemini/config/skills/dev/scripts/heavy_lock.sh --kind qa bash -c '…'`, que derruba o servidor no fim: 1 QA por vez na máquina. Chamado pelo /dev, o QA é o runner Playwright do repo, com a lista de checks de `tasks/*/steps.json` e as regras do "Fast QA" de `~/.gemini/config/skills/dev/references/regras-globais.md` (plano e eventos em `qa_events.py`, causa `app`, `roteiro` ou `carga` com retest solo, `devstate.py qa-round <dir> gate` a cada rodada). Fora do /dev, em repo sem runner Playwright, use o `mobile_flow.py`:
 
 ```bash
-python3 ~/.claude/skills/master-review/scripts/mobile_flow.py --url <url> --out <run>/shots/iphone-se --device iphone-se --steps <steps.json>
-python3 ~/.claude/skills/master-review/scripts/mobile_flow.py --url <url> --out <run>/shots/tablet --device tablet --steps <steps.json>
-python3 ~/.claude/skills/master-review/scripts/mobile_flow.py --url <url> --out <run>/shots/desktop --device desktop --steps <steps.json>
+python3 ~/.gemini/config/skills/master-review/scripts/mobile_flow.py --url <url> --out <run>/shots/iphone-se --device iphone-se --steps <steps.json>
+python3 ~/.gemini/config/skills/master-review/scripts/mobile_flow.py --url <url> --out <run>/shots/tablet --device tablet --steps <steps.json>
+python3 ~/.gemini/config/skills/master-review/scripts/mobile_flow.py --url <url> --out <run>/shots/desktop --device desktop --steps <steps.json>
 # mesmo comando para iphone-pro-max, tablet-alta e desktop-alta; --orientacao paisagem|retrato para a outra orientação
 ```
 
 No `mobile_flow.py`, `steps.json` descreve o fluxo: `{"click": css}`, `{"type": [css, texto]}`, `{"wait": css | ms}`, `{"text": css}`, `{"shot": nome}` (`"full": true` para página inteira). Nunca use `--window-size=375` do Chrome: o headless não abre janela abaixo de 500 px e o print sai como layout de 500 px cortado. O `mobile_flow.py` emula o aparelho pelo protocolo do Chrome (iPhone SE 375×667 e iPhone 18 Pro Max 440×956, toque e UA de iPhone; tablet 768×1024 e tablet-alta 1024×1366, toque e UA de iPad; desktop 1280×720 e desktop-alta 1920×1080, DPR 1). Celular e tablet nascem em retrato e desktop em paisagem; `--orientacao` troca.
 
-QA rápido (03/11/2026, Marcelo; regra completa em `~/.claude/skills/dev/references/regras-globais.md`, "Fast QA"). QA exploratório por agente levou de 12 a 40 min por caso:
+QA rápido (03/11/2026, Marcelo; regra completa em `~/.gemini/config/skills/dev/references/regras-globais.md`, "Fast QA"). QA exploratório por agente levou de 12 a 40 min por caso:
 - Sirva um build de produção (`next build` + `next start`), nunca `next dev`. Um build por lote de correções.
 - O fluxo de cada tela é um roteiro `agent-browser` numa aba do Chrome que o Marcelo já tem aberto (no /dev) ou `steps.json` do `mobile_flow.py` (fora do /dev) que imprime métricas e ok/falha por passo. O agente de QA roda o script; não explora clicando.
 - Teto por check = `teto_s` do plano, padrão 30 s; espera interna ≤ 10 s; em falha, print, `agent-browser errors` e `console`, e segue.
 - Fluxo completo no aparelho prioritário da spec, nas orientações que o produto comporta (padrão iPhone SE, 375×667 e 667×375); nos outros aparelhos e orientações, só o print das telas alteradas, sem luta.
 - Meça o "antes" uma vez e guarde. Não troque de commit no meio do QA.
-- Versione os scripts no repo (pasta do `run.json` ou do `CLAUDE.md` do repo; padrão `<repo>/.claude/qa/`), nunca no scratchpad.
-- Um Chrome de QA (`qa_chrome.sh up`, uma aba por vez, host `127.0.0.1`) e um servidor por vez; build reaproveitado até o código do app mudar; banco PGlite em memória ou `PGLITE_DIR` novo; sem typecheck ou build durante o QA. Não use `timeout` no macOS.
+- Versione os scripts no repo (pasta do `run.json` ou do `CLAUDE.md` do repo; padrão `<repo>/.gemini/qa/`), nunca no scratchpad.
+- Um Chrome de QA (`qa_chrome.sh up`, uma aba por vez, host `127.0.0.1`) e um servidor por vez; build reaproveitado até o código do app mudar; banco PGlite em memória ou `PGLITE_DIR` novo; sem typecheck ou build durante o QA. Respeite as limitações de shell do SO local (macOS/Windows/Linux).
 
 Teto de 3 rodadas de QA por gate (task e lote do /dev: 2), contadas no campo `rodadas` de `gate-qa.json` e por `devstate.py qa-round`. Rodada de QA do gate e rodada de QA da master-review somam no mesmo contador. Na quarta falha, pare e mostre ao Marcelo cada passo que falha, marcado como `app`, `roteiro` ou `carga`. `devstate.py gate-status <dir> final passed` recusa `rodadas` acima de 3.
 
-Leia cada print. `report.json` com `scroll_width` acima da largura é rolagem horizontal: achado `front`. Defeito visual vira achado `front` ou `a11y`, com o print e o viewport. Com `--lean`, fluxo inteiro só no aparelho prioritário, nas orientações que o produto comporta (padrão iPhone SE, 375×667 e 667×375). Chamado pelo /dev, o `--lean` segue o "Fast QA" do `~/.claude/CLAUDE.md`: fluxo inteiro nesse aparelho e print das telas alteradas nos outros aparelhos e orientações. Sem navegador disponível, o relatório registra "revisão visual pendente: <telas>" e o veredito não passa de **APROVAR COM RESSALVAS**. Chamado pelo /dev, revisão visual pendente bloqueia o gate final.
+Leia cada print. `report.json` com `scroll_width` acima da largura é rolagem horizontal: achado `front`. Defeito visual vira achado `front` ou `a11y`, com o print e o viewport. Com `--lean`, fluxo inteiro só no aparelho prioritário, nas orientações que o produto comporta (padrão iPhone SE, 375×667 e 667×375). Chamado pelo /dev, o `--lean` segue o "Fast QA" do `~/.gemini/CLAUDE.md`: fluxo inteiro nesse aparelho e print das telas alteradas nos outros aparelhos e orientações. Sem navegador disponível, o relatório registra "revisão visual pendente: <telas>" e o veredito não passa de **APROVAR COM RESSALVAS**. Chamado pelo /dev, revisão visual pendente bloqueia o gate final.
 
 ### 8c. UX
 
-Com UI no diff, dispare o `review-ux` (`model: "sonnet"`, `effort: "medium"`) com os prints do 8b, o diff e o job to be done da spec. O resultado passa pela coleta, dedup e verificação (passos 5 a 8).
+Com UI no diff, dispare o `review-ux` (`model: "Gemini Neon (Medium)"`, `effort: "medium"`) com os prints do 8b, o diff e o job to be done da spec. O resultado passa pela coleta, dedup e verificação (passos 5 a 8).
 
 ### 9. Relatório
 
-Salve em `<repo>/.claude/reviews/<branch-sem-barra>-<YYYYMMDD-HHMM>.md` e mostre no terminal. Formato em `references/report-template.md`. Ordem:
+Salve em `<repo>/.gemini/reviews/<branch-sem-barra>-<YYYYMMDD-HHMM>.md` e mostre no terminal. Formato em `references/report-template.md`. Ordem:
 
 Com `--lean`, o relatório tem só: veredito, achados BLOCKER/MAJOR por arquivo (com o nível de prova), Spec (quando houver `--spec`), lacunas, Roast (quando ligado) e Correção.
 
@@ -224,9 +222,9 @@ Com `--lean`, o relatório tem só: veredito, achados BLOCKER/MAJOR por arquivo 
 Grave os BLOCKER e MAJOR confirmados (ou rebaixados para MAJOR) no ledger da code-guard. Salve em `<run>/verified.json` o objeto inteiro de cada achado, como o especialista devolveu (`agent`, `category`, `location`, `evidence`, `problem`), mais `verification` e `proof_level`. Resumo sem `evidence` e `problem` deixa o ledger sem texto; o `append` avisa em `missing_text`.
 
 ```bash
-python3 ~/.claude/skills/code-guard/scripts/ledger.py append --findings <run>/verified.json --repo <repo> \
+python3 ~/.gemini/config/skills/code-guard/scripts/ledger.py append --findings <run>/verified.json --repo <repo> \
   --feature <feature ou avulsa> --task <task ou avulsa> --feature-dir <feature_dir do /dev, quando houver> --loaded-domains <domínios da code-guard, só fora do /dev>
-python3 ~/.claude/skills/code-guard/scripts/ledger.py triggers
+python3 ~/.gemini/config/skills/code-guard/scripts/ledger.py triggers
 ```
 
 Confira a saída do `append`: o número de linhas da feature no ledger é igual ao número de BLOCKER e MAJOR confirmados. Diferente: pare. Achado de MINOR que uma regex pega entra no ledger. Chamado pelo /dev, copie `<run>/verified.json` para `<feature_dir>/gate-verified.json`: o `devstate.py gate-status <dir> final passed` conta os BLOCKER e MAJOR dele contra as linhas do ledger e recusa se faltar linha.
@@ -249,7 +247,7 @@ Salve o catálogo em `<scratchpad>/master-review/<run>/tasks.json` e mostre a ta
 
 ### 11. Correção em paralelo
 
-Numa única mensagem, uma chamada Agent por lote, com `subagent_type: "general-purpose"`. Lote com algum BLOCKER ou MAJOR: `model: "sonnet"`, `effort: "medium"`. Lote só com MINOR ou NIT: `model: "haiku"`, `effort: "medium"`. Prompt de cada uma:
+Numa única mensagem, uma chamada Agent por lote, com `subagent_type: "general-purpose"`. Lote com algum BLOCKER ou MAJOR: `model: "Gemini Neon (Medium)"`, `effort: "medium"`. Lote só com MINOR ou NIT: `model: "Gemini Helium (Medium)"`, `effort: "medium"`. Prompt de cada uma:
 
 ```
 Você é fixer do master-review. Aplique SOMENTE as tasks abaixo, nos arquivos listados. Não toque em outro arquivo, salvo teste novo exigido pela task.
@@ -257,7 +255,7 @@ Tasks: <json do lote>
 Regras:
 - Não commite, não faça push, não instale dependência.
 - Task com changes_behavior=sim: carregue a skill test-audit e siga o Mode A (teste que falha antes, depois o fix).
-- Siga as convenções do repo (CLAUDE.md, lint). Comentários só one-liner.
+- Siga as convenções do repo (CLAUDE.md/GEMINI.md, lint). Comentários só one-liner.
 - Depois de editar: rode type-check e lint só nos arquivos tocados, e só os testes desses arquivos e de consumidores diretos, com workers limitados (ex.: --maxWorkers=2). Nunca a suíte inteira.
 - Se a verificação quebrar e você não resolver em 2 tentativas, reverta só as suas mudanças daquela task (git checkout -p / reaplicar o original) e marque a task como manual.
 Devolva JSON: [{ "task_id", "status": "fixed|manual|skipped", "files_changed", "verification": "comando + resultado", "note" }]
@@ -268,7 +266,7 @@ Depois que todos voltarem:
 1. Rode `git diff --stat` e confira que só os arquivos dos lotes mudaram. Arquivo inesperado: mostre ao usuário e não reverta sem perguntar (pode ser outra sessão).
 2. Rode o type-check do repo uma vez (`tsc --noEmit -p <tsconfig>` ou equivalente) e o lint nos arquivos alterados.
 3. Falha atribuível a um lote: reverta aquele lote e marque as tasks como manuais.
-4. Conferência: dispare 1 agente `model: "opus"`, `effort: "medium"` com os achados BLOCKER e MAJOR e só o diff das correções deles (`git diff` dos arquivos dos lotes). Ele devolve, por task, `ok` ou `reaberta` com o motivo. Task reaberta volta ao mesmo fixer uma vez (SendMessage), com o motivo. Reaberta de novo: vira manual.
+4. Conferência: dispare 1 agente `model: "Gemini Neon (Medium)"`, `effort: "medium"` com os achados BLOCKER e MAJOR e só o diff das correções deles (`git diff` dos arquivos dos lotes). Ele devolve, por task, `ok` ou `reaberta` com o motivo. Task reaberta volta ao mesmo fixer uma vez (SendMessage), com o motivo. Reaberta de novo: vira manual.
 5. Preencha a seção "Correção" do relatório: tabela task → status → verificação, e a lista de tasks manuais.
 6. Correção ou reversão depois do último QA: rode o QA de novo nos cenários afetados, no commit atual, antes do veredito. Grave o commit testado no campo `commit` de `gate-qa.json`: `devstate.py gate-status <dir> final passed` recusa se for diferente do HEAD do repo da feature.
 

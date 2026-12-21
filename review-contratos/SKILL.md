@@ -51,7 +51,7 @@ Cada item segue o formato sinal no código, impacto, correção.
 Princípio: parse, don't validate. A borda converte dado não confiável em tipo confiável uma vez, e o miolo recebe só o tipo parseado.
 
 - Body, query, params e headers sem schema (`req.body as CreateX`, `@Body() body: any`, `@Query() q` sem DTO). Correção: schema com zod, class-validator ou equivalente na entrada.
-- `JSON.parse(x) as T`, `await res.json() as T`, `axios.get<T>()` sem parse. Impacto: o tipo `T` é uma afirmação, e o dado real diverge em produção. Correção: `schema.parse(data)` ou `safeParse` com tratamento do erro.
+- `JSON.parse(x) as T`, `await res.json() as T`, `axios.get<T>()` sem parse em dado externo/não confiável. Impacto: o tipo `T` é uma afirmação, e o dado real diverge em produção. Correção: `schema.parse(data)` ou `safeParse` com tratamento do erro. (Para dado interno serializado pelo próprio serviço, rebaixe para MINOR.)
 - Resposta de API de terceiro usada sem validação. Impacto: mudança do terceiro vira `TypeError` em ponto distante do código. Correção: schema na borda do adapter com erro explícito de contrato.
 - Webhook sem validação de payload. A assinatura é do review-seguranca.
 - Output de LLM consumido como JSON sem schema. Correção: saída estruturada do provedor mais `safeParse`. Detalhe de prompt e retry de reparo é do review-ia.
@@ -69,7 +69,7 @@ Princípio: parse, don't validate. A borda converte dado não confiável em tipo
 - Paginação: offset em coleção grande e mutável (itens duplicados ou perdidos), cursor sem ordenação total estável (empate no campo de ordenação), `total` caro em toda página, ausência de `hasNext`/`nextCursor`.
 - Idempotência: POST de criação que o cliente repete sem `Idempotency-Key`. O mecanismo é do review-resiliencia, o contrato do header é daqui.
 - Versionamento: mudança incompatível sem `/v2`, sem header de versão e sem plano. Rota depreciada sem `Deprecation`/`Sunset`.
-- Nomes: verbo na URL, plural inconsistente, mesmo conceito com nomes diferentes entre rotas (`courseId`, `course_id`, `id`).
+- Nomes: verbo desnecessário na URL (ex.: `/getUsers`), plural inconsistente, mesmo conceito com nomes diferentes entre rotas (`courseId`, `course_id`, `id`). Endpoints de ação RPC (`POST /orders/:id/cancel`) são aceitos quando seguem a convenção do repo.
 - Métodos: GET com efeito colateral, PUT parcial, DELETE com body.
 
 ### 5b. Drift entre tipo e schema (CTR-DRF)
@@ -132,7 +132,7 @@ Registre em `handoffs` com uma linha. Não desenvolva.
 
 ## Processo
 
-1. Leia os 4 arquivos de `~/.claude/skills/master-review/references/`: `output-contract.md`, `severity-rubric.md`, `review-rules.md`, `ownership-matrix.md`.
+1. Leia os 4 arquivos de `~/.gemini/config/skills/master-review/references/`: `output-contract.md`, `severity-rubric.md`, `review-rules.md`, `ownership-matrix.md`.
 2. Detecte a stack conforme `review-rules.md`. Leia `references/generic.md` sempre. Leia o reference da tecnologia que existir neste diretório e bater com a stack: `typescript.md`, `react.md`, `nestjs.md`, `node.md`, `python.md`, `llm-sdks.md`. Registre os lidos em `stack_references_loaded`.
 3. Obtenha o diff. Se o orquestrador enviou um context packet, use-o. Standalone, detecte a base (`main`, `master`, `develop`) e rode `git diff $(git merge-base <base> HEAD)...HEAD`. Com `--uncommitted`, inclua staged e unstaged (`git diff HEAD`). `--path` restringe os arquivos.
 4. Identifique as fronteiras tocadas: controllers e rotas, DTOs e schemas, clients HTTP, producers e consumers de fila, props de remote, tipos exportados em pacote, schema de ORM exposto em resposta. Para cada uma, monte o par antes/depois do contrato.
@@ -155,7 +155,7 @@ Standalone: ao final, mostre o markdown. Não altere código.
 - `res.json() as T` ou `JSON.parse() as T` em resposta de terceiro, sem schema, alimentando lógica de negócio.
 - `@Body() body: any` ou DTO sem decorators de validação numa rota de escrita.
 - Dinheiro em `number` float, ou ID `bigint` serializado como número.
-- Valor novo de enum em response sem confirmação de que os consumidores têm ramo default.
+- Valor novo de enum em response sem confirmação de que os consumidores têm ramo default (sem `related_repos` configurado, confiança `media`).
 - Erro devolvido como 200 com corpo de erro.
 
 **MINOR**

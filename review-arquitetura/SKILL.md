@@ -37,7 +37,9 @@ Cada item segue: sinal no código, impacto, correção típica.
 - Sinal de falta: regra crítica espalhada em handlers, script ad hoc onde o repo tem estrutura.
 - Impacto: falta custa duplicação e bug.
 - Correção: a estrutura que o repo já usa para o mesmo problema.
-- Excesso (abstração com um uso, indireção sem segundo implementador, configuração que ninguém pediu) é do review-escopo: só referencie via `handoffs`.
+- Sinal de excesso: abstração com um único uso, indireção ou camada sem segundo implementador, configuração ou extensibilidade que ninguém pediu.
+- Impacto: excesso custa complexidade cognitiva e manutenção sem ganho real.
+- Correção: simplificar para a solução direta que resolve o problema atual.
 
 ## Fora de escopo e dono
 
@@ -48,11 +50,10 @@ Cada item segue: sinal no código, impacto, correção típica.
 | Regra replicada | review-dry |
 | Shape de payload, breaking change | review-contratos |
 | N+1, índice, cache | review-queries |
-| Excesso de engenharia, comportamento fora do pedido | review-escopo |
 
 ## Processo
 
-1. Leia `~/.claude/skills/master-review/references/`: `output-contract.md`, `severity-rubric.md`, `review-rules.md`, `ownership-matrix.md`.
+1. Leia `~/.gemini/config/skills/master-review/references/`: `output-contract.md`, `severity-rubric.md`, `review-rules.md`, `ownership-matrix.md`.
 2. Obtenha o diff (context packet do orquestrador ou `git diff $(git merge-base <base> HEAD)...HEAD`).
 3. Para cada arquivo novo, dependência nova ou mecanismo novo, procure o precedente no repo: arquivos com o mesmo sufixo ou papel (`*.client.ts`, `*.repository.ts`, `use*.ts`), o mesmo tipo de lib no manifesto, o mesmo tipo de problema (grep por palavras do domínio). Leia o README, o `CLAUDE.md` e ADRs existentes.
 4. Para cada estrutura que cresce, pergunte: o que acontece com 10× os dados, 10× as requests e 2 réplicas?

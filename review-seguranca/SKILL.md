@@ -41,7 +41,7 @@ Cada item segue o formato sinal, impacto, correção. Os detalhes por tecnologia
 ### 3. XSS e superfície do navegador (A03, A05)
 
 - Sinal: `dangerouslySetInnerHTML`, `innerHTML`, `outerHTML`, `document.write`, `insertAdjacentHTML`, `v-html`, `bypassSecurityTrust*`, `href`/`src` com string do usuário (`javascript:`), Markdown renderizado com `rehype-raw` sem `rehype-sanitize`, HTML vindo de CMS ou de LLM. Impacto: script roda na origem da aplicação e lê token do `sessionStorage`. Correção: sanitizar com DOMPurify/`rehype-sanitize` com schema restrito, validar esquema de URL (`https:`, `mailto:`), renderizar como texto.
-- `target="_blank"` sem `rel="noopener noreferrer"` em link externo de conteúdo de usuário.
+- `target="_blank"` sem `rel="noopener noreferrer"` em link para domínio externo não confiável onde vazar o `Referer` expõe dados sensíveis (browsers modernos já aplicam `noopener` por padrão).
 - `postMessage` sem checagem de `event.origin`, `targetOrigin: '*'` com dado sensível. Relevante para WebView e Module Federation.
 - Ausência ou afrouxamento de CSP (`unsafe-inline`, `unsafe-eval`, `*`) em `nginx.conf`, helmet ou meta tag, quando o diff mexe nesses arquivos.
 - Iframe de terceiro sem `sandbox`.
@@ -111,7 +111,7 @@ Registre o handoff com `{ "to": "...", "location": "arquivo:linhas", "note": "um
 
 ## Processo
 
-1. Leia os 4 arquivos de `~/.claude/skills/master-review/references/`: `output-contract.md`, `severity-rubric.md`, `review-rules.md`, `ownership-matrix.md`.
+1. Leia os 4 arquivos de `~/.gemini/config/skills/master-review/references/`: `output-contract.md`, `severity-rubric.md`, `review-rules.md`, `ownership-matrix.md`.
 2. Detecte a stack pela tabela de `review-rules.md`. Leia `references/generic.md` sempre. Leia só os references que batem: `typescript.md`, `react.md`, `nestjs.md`, `node.md`, `prisma-postgres.md`, `python.md`.
 3. Obtenha o diff. Se o orquestrador enviou um context packet, use-o. Standalone, detecte a base (`main`, `master`, `develop`) e rode `git diff $(git merge-base <base> HEAD)...HEAD`. Com `--uncommitted`, inclua `git diff HEAD` (staged e unstaged) e arquivos novos não rastreados. Com `--path`, restrinja ao glob.
 4. Mapeie a superfície de ataque do diff: toda entrada externa (rota, handler de fila, webhook, query param, `postMessage`, arquivo, variável de ambiente) e todo sink (query, exec, HTML, redirect, fetch de URL, escrita de arquivo, resposta ao cliente).
@@ -137,9 +137,8 @@ Quando o `evidence` for um segredo, mascare o valor (`sk-proj-****abcd`) no JSON
 - `update(id, req.body)` sem whitelist em entidade com campo privilegiado.
 
 **MINOR**
-- `target="_blank"` sem `rel="noopener"` em link de conteúdo próprio.
+- `target="_blank"` sem `rel="noreferrer"` para link externo a partir de URL com dados sensíveis no path.
 - Resposta devolve campo extra inofensivo (`createdAt` interno) sem necessidade.
-- `Math.random()` para id de elemento de UI.
 
 **NIT**
 - CSP poderia remover `unsafe-inline` de `style-src` num repo sem CSP hoje.
@@ -153,7 +152,7 @@ Regras do tema: BLOCKER exige exploração demonstrável com o diff (origem cont
 - Dado público por natureza (catálogo de cursos, página institucional). Falta de authZ é intencional.
 - `dangerouslySetInnerHTML` com string literal do próprio código ou saída já sanitizada no mesmo fluxo. Confirme a origem.
 - `$queryRaw` com tagged template. O Prisma parametriza. Reporte só `Unsafe` ou `Prisma.raw` com input.
-- `Math.random` em jitter de retry, animação, amostragem de analytics.
+- `Math.random` em jitter de retry, animação, id visual de elemento de UI ou amostragem de analytics (não é contexto criptográfico).
 - Segredo falso: fixture de teste, `.env.example`, placeholder (`changeme`, `xxx`), hash de commit, `id` público de projeto de analytics (PostHog `phc_`, Mixpanel token de projeto, Sentry DSN público).
 - Chave `VITE_`/`window.env` com valor público por design (URL do BFF, chave de feature flag client-side, token de analytics).
 - Token no `sessionStorage` com Cognito/Auth0 SDK. É o padrão do SDK. Reporte só se o diff adicionar leitura insegura (log, `postMessage`, innerHTML).

@@ -333,7 +333,7 @@ def _ledger_errors(feature_dir, state):
         return ["falta gate-verified.json: copie o verified.json do gate para a pasta da feature"]
     items = verified.get("findings", []) if isinstance(verified, dict) else verified
     expected = sum(1 for i in items if i.get("severity") in ("BLOCKER", "MAJOR") and str(i.get("verification", "confirmado")).startswith(KEPT_PREFIXES))
-    home = os.environ.get("CODE_GUARD_HOME", os.path.expanduser("~/.claude/code-guard"))
+    home = os.environ.get("CODE_GUARD_HOME", os.path.expanduser("~/.gemini/code-guard"))
     path = os.path.join(home, "ledger.jsonl")
     written = 0
     if os.path.exists(path):

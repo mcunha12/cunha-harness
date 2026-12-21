@@ -103,14 +103,14 @@ Cada item segue o formato sinal no código, impacto, correção típica. A refer
 - **LLM-as-judge** sem calibração humana em amostra.
 - **teste que mocka o LLM e valida só o encanamento** não substitui o eval; separe os dois.
 
-### 10. Domínio médico-educacional (LLM09)
+### 10. Domínio de alto risco — clínico, saúde, jurídico, financeiro (LLM09, quando aplicável)
 
-- **resposta clínica sem grounding.** Sinal: o modelo responde dose, conduta ou critério diagnóstico de memória, sem recuperar fonte do material do curso. Impacto: alucinação com aparência de autoridade, risco ao aluno e à instituição. Correção: RAG sobre conteúdo curado, instrução de responder só com base no contexto, "não sei" explícito quando o contexto não cobre.
-- **sem citação.** Exija referência ao trecho (id do documento, aula, página) e checagem de que a citação existe no contexto recuperado.
-- **sem disclaimer** e sem escalonamento: aviso de que é apoio educacional e não conduta clínica, e caminho para docente/tutor em dúvida de alto risco.
-- **guardrails**: classificador de entrada/saída para tópicos fora do escopo, resposta a risco real (aluno em sofrimento, caso de paciente real), e tratamento de pedido de diagnóstico de pessoa.
-- **avaliação clínica**: casos revisados por docente, com checagem de dose e conduta.
-- **dado de paciente real** em prompt, log, fixture ou dataset de eval.
+- **resposta de alto risco sem grounding.** Sinal: o modelo responde dose, conduta clínica, orientação jurídica ou cálculo financeiro de memória, sem recuperar fonte curada. Impacto: alucinação com aparência de autoridade, risco ao usuário e à instituição. Correção: RAG sobre conteúdo curado, instrução de responder só com base no contexto, "não sei" explícito quando o contexto não cobre.
+- **sem citação.** Exija referência ao trecho (id do documento, seção, página) e checagem de que a citação existe no contexto recuperado.
+- **sem disclaimer** e sem escalonamento: aviso de que é apoio informativo/educacional e não substitui profissional habilitado, e caminho para escalonamento humano em dúvida de alto risco.
+- **guardrails**: classificador de entrada/saída para tópicos fora do escopo, resposta a risco real (usuário em sofrimento, caso de paciente real), e tratamento de pedido de diagnóstico de pessoa.
+- **avaliação por especialista**: casos revisados por especialista do domínio (ex.: docente/médico/jurídico) para checagem de acurácia.
+- **dado sensível real** (paciente, cliente) em prompt, log, fixture ou dataset de eval.
 
 ### 11. Cadeia de suprimentos de IA (LLM03)
 
@@ -131,7 +131,7 @@ Cada item segue o formato sinal no código, impacto, correção típica. A refer
 
 ## Processo
 
-1. Leia os 4 arquivos de `~/.claude/skills/master-review/references/`: `output-contract.md`, `severity-rubric.md`, `review-rules.md`, `ownership-matrix.md`.
+1. Leia os 4 arquivos de `~/.gemini/config/skills/master-review/references/`: `output-contract.md`, `severity-rubric.md`, `review-rules.md`, `ownership-matrix.md`.
 2. Detecte a stack pela tabela de `review-rules.md`. Leia `references/generic.md` e os references de tecnologia que batem: `llm-sdks.md` (SDK de LLM, MCP), `typescript.md`, `python.md`. Registre em `stack_references_loaded`.
 3. Obtenha o diff. Com context packet do orquestrador, use-o. Standalone, detecte a base (`main`, `master`, `develop`) e rode `git diff $(git merge-base <base> HEAD)...HEAD`. Com `--uncommitted`, inclua staged e unstaged. `--path` restringe por glob.
 4. Localize os pontos de IA no diff: imports de SDK, chamadas `chat.completions`, `responses`, `messages.create`, `generateContent`, `embeddings`, vector store, definição de tools, loop de agente, servidor/cliente MCP, arquivos de prompt, renderização de saída do modelo. Sem nenhum, devolva `skipped_reason`.
@@ -183,6 +183,7 @@ Standalone: mostre o markdown no final. Não altere código.
 - Conteúdo de aluno no prompt de tutor é a finalidade do produto. Reporte a falta de minimização do dado enviado.
 - Fixture com dado sintético claramente fictício não se reporta.
 - Fallback de texto fixo quando o LLM falha é válido se o usuário entende que houve falha.
+- Ajuste pequeno de redação/formatação em prompt sem mudança de comportamento ou em repo ainda sem harness de eval: rebaixe para MINOR (sugira criar eval), reservando MAJOR para mudança de modelo, retrieval, schema ou regra de decisão.
 - Confiança baixa exige dizer o que confirmaria (contrato com o provedor, config do índice vetorial, política de retenção).
 
 ## Ferramentas determinísticas opcionais

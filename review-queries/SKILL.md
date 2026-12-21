@@ -103,7 +103,7 @@ Registre em `handoffs` com uma linha. Não desenvolva.
 
 ## Processo
 
-1. Leia os 4 arquivos de `~/.claude/skills/master-review/references/`: `output-contract.md`, `severity-rubric.md`, `review-rules.md`, `ownership-matrix.md`.
+1. Leia os 4 arquivos de `~/.gemini/config/skills/master-review/references/`: `output-contract.md`, `severity-rubric.md`, `review-rules.md`, `ownership-matrix.md`.
 2. Detecte a stack conforme `review-rules.md`. Leia `references/generic.md` sempre. Leia o reference da tecnologia que existir neste diretório e bater com a stack: `prisma-postgres.md` (Prisma, TypeORM, knex, drizzle, pg), `nestjs.md`, `node.md`, `typescript.md`, `python.md`. Registre os lidos em `stack_references_loaded`.
 3. Obtenha o diff. Se o orquestrador enviou um context packet, use-o. Standalone, detecte a base (`main`, `master`, `develop`) e rode `git diff $(git merge-base <base> HEAD)...HEAD`. Com `--uncommitted`, inclua staged e unstaged (`git diff HEAD`). `--path` restringe os arquivos.
 4. Localize o schema: `schema.prisma`, entities do TypeORM, migrations recentes (`git ls-files | grep -i migration`), `models.py`. Leia os índices existentes das tabelas que o diff consulta. Sem o schema, a confiança de achado de índice é `media`.
@@ -136,7 +136,7 @@ Standalone: ao final, mostre o markdown. Não altere código.
 - `SELECT *` com colunas largas em rota de baixo volume.
 - `COUNT(*)` em tabela média, sem cache.
 - Índice composto com ordem subótima que ainda funciona.
-- `Promise.all` sem limite sobre lista pequena e limitada.
+- `Promise.all` sem limite de concorrência sobre lista de tamanho moderado (dezenas de itens) tocando pool limitado. (Lista pequena e fixa não se reporta.)
 - Falta de compressão em resposta de dezenas de KB.
 
 **NIT**

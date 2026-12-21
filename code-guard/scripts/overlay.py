@@ -7,7 +7,7 @@ import sys
 
 
 def overlays_home():
-    return os.environ.get("OVERLAYS_HOME", os.path.expanduser("~/.claude/overlays"))
+    return os.environ.get("OVERLAYS_HOME", os.path.expanduser("~/.gemini/overlays"))
 
 
 def match(repo_path):

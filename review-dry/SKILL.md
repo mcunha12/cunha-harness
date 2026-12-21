@@ -76,13 +76,14 @@ Cada item segue: sinal no código, impacto, correção típica.
 | N+1, índices, cache | review-queries |
 | Segredo hardcoded | review-seguranca |
 | Comentários | review-comentarios |
+| Excesso de engenharia arquitetural (camadas/indireções sem uso) | review-arquitetura |
 | Testes | test-audit |
 
 Regra de negócio duplicada pertence a esta skill. Shotgun surgery pertence a review-modularidade: aqui só se referencia.
 
 ## Processo
 
-1. Leia os 4 arquivos de `~/.claude/skills/master-review/references/`: `output-contract.md`, `severity-rubric.md`, `review-rules.md`, `ownership-matrix.md`.
+1. Leia os 4 arquivos de `~/.gemini/config/skills/master-review/references/`: `output-contract.md`, `severity-rubric.md`, `review-rules.md`, `ownership-matrix.md`.
 2. Detecte a stack pela tabela de `review-rules.md`. Leia `references/generic.md` sempre. Leia o reference da tecnologia detectada, entre `typescript.md`, `react.md`, `nestjs.md`, `prisma-postgres.md` e `python.md`. Liste os carregados em `stack_references_loaded`.
 3. Obtenha o diff. Com context packet do orquestrador, use o packet. Standalone, detecte a base (`main`, `master` ou `develop`; o argumento `--base` vence) e rode `git diff $(git merge-base <base> HEAD)...HEAD`. Com `--uncommitted`, inclua `git diff HEAD` (staged e unstaged) e arquivos novos não rastreados. `--path` filtra por glob.
 4. Analise cada hunk com 3 perguntas. O trecho novo copia conhecimento que já existe? Algum trecho existente copia o conhecimento que o diff acabou de mudar (cópia que ficou para trás)? O diff cria abstração para menos de 3 usos reais?
@@ -103,7 +104,7 @@ Categorias (`category`): `regra-de-negocio`, `validacao`, `constante`, `copy-pas
 **BLOCKER**
 - Regra de cobrança, desconto, nota, aprovação ou acesso implementada em dois lugares com condição diferente, e o diff muda só um deles. Exemplo: `progress >= 0.75` no BFF e `progress > 0.75` no front para liberar certificado.
 - Filtro de tenant ou de soft delete presente em 2 de 3 queries equivalentes, e o diff adiciona a terceira sem ele.
-- Enum de status espelhado em dois repos, o produtor ganha um valor novo neste diff e o consumidor o trata como inválido com throw.
+- Enum de status espelhado à mão em dois repos (duplicação de contrato), quando o diff altera só um lado e causa divergência. (O breaking change do contrato em si é de `review-contratos`; registre handoff.)
 
 **MAJOR**
 - Regra de domínio copiada em 2+ pontos, hoje idêntica, sem fonte única. Exemplo: cálculo de prazo de acesso em 3 componentes.

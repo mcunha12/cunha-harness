@@ -1,6 +1,6 @@
 # UI real de hoje (Fase 4)
 
-Agente: `model: "haiku"`, `effort: "medium"`. Saída gravada em `<workspace>/ui-real.md` pelo próprio agente. Os agentes de UI leem esse arquivo inteiro.
+Agente: `model: "Gemini Helium (Medium)"`, `effort: "medium"`. Saída gravada em `<workspace>/ui-real.md` pelo próprio agente. Os agentes de UI leem esse arquivo inteiro.
 
 ```
 Collect facts (no opinions) from [N] React repos so a designer can redraw their screens in high fidelity. Repos (fresh clones):

@@ -61,8 +61,7 @@ if (isEligible || hasOverride) { ... }
 - Sinal: `switch` com fall-through implícito, ou `switch(true)` com condições longas. Correção: `if` em cadeia ou mapa de estratégias.
 - Sinal: loop com `break`/`continue` em 3+ pontos. Correção: extrair predicado ou usar `find`/`some`/`every`.
 - Sinal: cadeia de `.map().filter().reduce()` de 4 ou mais passos, com callbacks de várias linhas. Impacto: o leitor tem de simular o dado em cada passo. Correção: variáveis intermediárias com nome, ou um `for...of` de 6 linhas. `reduce` que monta objeto de lookup com lógica condicional vira loop.
-- Sinal: função com mais de ~40 linhas e mais de um nível de abstração. O tamanho funciona como sinal. O dono de SRP é review-clean; aqui reporte só o custo de leitura.
-- Sinal: lista de parâmetros posicionais com booleanos (`render(true, false, true)`). Custo de leitura no ponto de chamada. Correção: objeto nomeado. O dono do smell "flag argument" é review-clean; reporte aqui só a ilegibilidade do call site.
+- Sinal: função com mais de ~40 linhas e alta ramificação. O tamanho funciona como sinal de leitura; SRP e `flag argument` pertencem a `review-clean`.
 
 ### 3. Fluxo de leitura
 - Step-down rule: a função de alto nível vem primeiro e as de detalhe abaixo, na ordem em que são chamadas. Sinal: helper de detalhe no topo e a função principal escondida no fim. Correção: reordenar.
@@ -84,13 +83,13 @@ if (isEligible || hasOverride) { ... }
 - Sinal: desestruturação profunda em parâmetro (`({ a: { b: { c } } }) =>`) ou com default complexo. Correção: parâmetro simples e extrair no corpo.
 - Sinal: lógica espalhada em template literal ou JSX com `&&` encadeado, `map` com `if` dentro e `switch` inline. Correção: variável ou componente nomeado antes do `return`.
 - Sinal: comentário que explica o que o código faz por falta de nome (`// loop pelos alunos ativos`). Correção: renomear e extrair; handoff para review-comentarios para remover.
-- Sinal: código morto, bloco comentado, flag permanentemente `false`, parâmetro nunca lido. Impacto: o leitor gasta tempo para descobrir que não roda. Correção: remover. Variável não usada em TS é regra de lint do repo; reporte só com regra desligada.
+- Sinal: bloco comentado ou código morto óbvio que polui a leitura (handoff para `review-comentarios` em código comentado e `review-clean` em dead code). Variável não usada em TS é regra de lint do repo; reporte só com regra desligada.
 - Sinal: `any`-like `data: Record<string, unknown>` repassado por 4 funções, sem nome do domínio. Correção: tipo nomeado. Dono do tipo: review-tipagem; aqui só a perda de significado.
 - Sinal: string de domínio em PT-BR e inglês misturados no mesmo identificador (`getTurmaById`, `matriculaStatus`). Correção: seguir a língua do repo. Termos do domínio já fixados no repo (turma, matrícula, cronograma) permanecem no idioma do repo.
 - Sinal: negação em nome de função de predicado (`isNotExpired`). Correção: `isExpired` e inverter no uso.
 
 ### 5. Consistência com o estilo local
-- Sinal: arquivo novo que usa padrão diferente do vizinho sem motivo (classe vs função, `async/await` vs `.then`, `interface` vs `type`, nomes camelCase vs snake_case, `default export` vs nomeado). Impacto: o leitor reaprende a convenção em cada arquivo. Correção: seguir o padrão local. Respeite `CLAUDE.md`, ESLint e o estilo dominante do diretório, mesmo discordando.
+- Sinal: arquivo novo que usa padrão diferente do vizinho sem motivo (classe vs função, `async/await` vs `.then`, `interface` vs `type`, nomes camelCase vs snake_case, `default export` vs nomeado). Impacto: o leitor reaprende a convenção em cada arquivo. Correção: seguir o padrão local. Respeite `CLAUDE.md`/`GEMINI.md`, ESLint e o estilo dominante do diretório, mesmo discordando.
 - Sinal: um conceito com duas formas de escrever no mesmo diff (`fetchX` e `getX` para o mesmo tipo de operação). Correção: uma.
 - Sinal: i18n do repo (`dictionary.json`) ignorado com string solta na UI. Dono do critério: convenção do repo; reporte como MINOR.
 - Sinal: formatação que o Prettier/ESLint resolve (aspas, vírgula, indentação, ordem de imports com plugin). Não reporte.
@@ -115,7 +114,7 @@ Registre em `handoffs` com uma linha. Não desenvolva.
 
 ## Processo
 
-1. Leia os 4 arquivos de `~/.claude/skills/master-review/references/`: `output-contract.md`, `severity-rubric.md`, `review-rules.md`, `ownership-matrix.md`.
+1. Leia os 4 arquivos de `~/.gemini/config/skills/master-review/references/`: `output-contract.md`, `severity-rubric.md`, `review-rules.md`, `ownership-matrix.md`.
 2. Detecte a stack pela tabela de `review-rules.md`. Leia `references/generic.md` sempre. Leia `typescript.md` (TypeScript), `react.md` (React/Next), `nestjs.md` (NestJS), `python.md` (Python) quando a stack bater.
 3. Obtenha o diff. Com context packet do orquestrador, use-o. Standalone, detecte a base (`main`, `master`, `develop`) e rode `git diff $(git merge-base <base> HEAD)...HEAD`. Com `--uncommitted`, inclua staged e unstaged (`git diff HEAD`). Respeite `--path`.
 4. Leia o estilo local. Abra 2 arquivos vizinhos, o `CLAUDE.md`, `.eslintrc*`/`eslint.config.*`, `.prettierrc*`, `tsconfig`. Anote vocabulário do domínio (nomes de entidades) e convenções (idioma dos identificadores, `I` em interfaces, exports).
@@ -214,7 +213,7 @@ Rode só se instaladas no repo. A saída é insumo.
   "location": { "repo": "web-app", "file": "src/pages/main/Courses/helpers.ts", "lines": "52-60" },
   "evidence": "const status = e.active && !e.suspended && (e.expiresAt ? e.expiresAt > now : true) ? (e.progress >= 0.85 ? 'completed' : e.progress > 0 ? 'in_progress' : 'not_started') : 'blocked';",
   "problem": "A linha mistura elegibilidade (4 condições) e progresso (3 faixas) em 2 ternários aninhados. Complexidade cognitiva estimada: 12 em uma expressão. O limiar 0.85 aparece sem nome. Quem altera a regra de elegibilidade precisa decifrar a regra de progresso junto.",
-  "fix": "const COMPLETION_THRESHOLD = 0.85;\n\nfunction resolveProgressStatus(progress: number) {\n  if (progress >= COMPLETION_THRESHOLD) return 'completed';\n  if (progress > 0) return 'in_progress';\n  return 'not_started';\n}\n\nconst isNotExpired = !e.expiresAt || e.expiresAt > now;\nconst isAccessible = e.active && !e.suspended && isNotExpired;\nconst status = isAccessible ? resolveProgressStatus(e.progress) : 'blocked';",
+  "fix": "const COMPLETION_THRESHOLD = 0.85;\n\nfunction resolveProgressStatus(progress: number) {\n  if (progress >= COMPLETION_THRESHOLD) return 'completed';\n  if (progress > 0) return 'in_progress';\n  return 'not_started';\n}\n\nconst isWithinValidity = !e.expiresAt || e.expiresAt > now;\nconst isAccessible = e.active && !e.suspended && isWithinValidity;\nconst status = isAccessible ? resolveProgressStatus(e.progress) : 'blocked';",
   "auto_fixable": true,
   "effort": "S",
   "refs": ["SonarSource Cognitive Complexity"],

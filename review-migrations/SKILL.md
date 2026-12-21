@@ -95,7 +95,7 @@ Durante o deploy convivem código antigo e código novo contra o mesmo banco. To
 ### 8. ORM e fluxo de deploy
 
 - **TypeORM `synchronize: true` fora de desenvolvimento**: BLOCKER. O TypeORM altera o schema no boot de cada instância, pode dropar coluna e roda concorrente em várias réplicas.
-- **Prisma `db push`** em ambiente com dados e `migrate reset`/`--accept-data-loss` em script de deploy: BLOCKER. Prisma em produção usa `prisma migrate deploy`.
+- **Prisma `db push` / Drizzle `drizzle-kit push`** em ambiente com dados e `migrate reset`/`--accept-data-loss` em script de deploy: BLOCKER. Em produção use migrations versionadas (`prisma migrate deploy`, `drizzle-kit migrate`).
 - **Prisma `migrate dev`** em CI/produção: não é o comando de deploy.
 - **Prisma: migration editada depois de aplicada.** O checksum muda e `migrate deploy` falha com drift. Correção: migration nova.
 - **Prisma: rename detectado como drop+add.** Renomear campo no `schema.prisma` gera `DROP COLUMN` + `ADD COLUMN` e perde dado. Correção: editar o SQL gerado para `RENAME COLUMN` (ou fazer expand/contract).
@@ -127,7 +127,7 @@ Durante o deploy convivem código antigo e código novo contra o mesmo banco. To
 
 ## Processo
 
-1. Leia os 4 arquivos de `~/.claude/skills/master-review/references/`: `output-contract.md`, `severity-rubric.md`, `review-rules.md`, `ownership-matrix.md`.
+1. Leia os 4 arquivos de `~/.gemini/config/skills/master-review/references/`: `output-contract.md`, `severity-rubric.md`, `review-rules.md`, `ownership-matrix.md`.
 2. Detecte a stack pela tabela de `review-rules.md`. Leia `references/generic.md` sempre. Leia `references/prisma-postgres.md` quando houver `prisma`, `typeorm`, `knex`, `drizzle-orm`, `pg` ou arquivos `.sql`. Leia `references/python.md` quando houver Alembic, Django ou SQLAlchemy.
 3. Obtenha o diff. Se o orquestrador enviou um context packet, use-o. Standalone, detecte a base (`main`, `master`, `develop`) e rode `git diff $(git merge-base <base> HEAD)...HEAD`. Com `--uncommitted`, inclua staged e unstaged e arquivos novos. Com `--path`, restrinja ao glob.
 4. Encontre o escopo: arquivos em `migrations/`, `prisma/migrations/`, `alembic/versions/`, `db/migrate`, `*.sql`, `schema.prisma`, `*.entity.ts`, `models.py`, config do ORM (`synchronize`, `DATABASE_URL`) e scripts de deploy que rodam migration. Sem nada disso no diff, devolva `skipped_reason`.
@@ -172,7 +172,7 @@ Calibragem: o impacto depende do volume e do tráfego. Sem volume no diff, assum
 - Tabela pequena e de baixo tráfego (configuração, catálogo, <10 mil linhas) com DDL de lock curto. Reporte no máximo como NIT.
 - `ADD COLUMN` nullable sem default: instantâneo em qualquer versão.
 - `ADD COLUMN ... DEFAULT <constante> NOT NULL` em PG ≥ 11: instantâneo. Confirme a versão antes de reportar.
-- `CREATE INDEX` sem `CONCURRENTLY` em banco que o time derruba em janela de manutenção documentada, ou em projeto sem produção ainda.
+- `CREATE INDEX` sem `CONCURRENTLY` em banco que o time derruba em janela de manutenção documentada, ou em projeto pré-lançamento sem dados de produção (nesse caso, rebaixe locks para MINOR).
 - `DROP` em contract phase com o PR anterior (expand) já em produção. Confirme no histórico de commits/ticket antes de reportar. Se não dá para confirmar, `confidence: media`.
 - Migration de dev/test (`docker-compose.test.yml`, fixtures).
 - `ALTER TYPE ... ADD VALUE` em PG ≥ 12 numa migration que não usa o valor novo na mesma transação.

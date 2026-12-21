@@ -127,7 +127,7 @@ Cada item segue o formato sinal no código, impacto, correção.
 
 ## Processo
 
-1. Leia os 4 arquivos de `~/.claude/skills/master-review/references/`: `output-contract.md`, `severity-rubric.md`, `review-rules.md`, `ownership-matrix.md`.
+1. Leia os 4 arquivos de `~/.gemini/config/skills/master-review/references/`: `output-contract.md`, `severity-rubric.md`, `review-rules.md`, `ownership-matrix.md`.
 2. Detecte a stack conforme `review-rules.md`. Leia `references/generic.md` sempre. Leia o reference da tecnologia que existir neste diretório e bater com a stack: `typescript.md`, `react.md`, `nestjs.md`, `prisma-postgres.md`, `python.md`. Registre os lidos em `stack_references_loaded`.
 3. Obtenha o diff. Se o orquestrador enviou um context packet, use-o. Standalone, detecte a base (`main`, `master`, `develop`) e rode `git diff $(git merge-base <base> HEAD)...HEAD`. Com `--uncommitted`, inclua staged e unstaged (`git diff HEAD`). `--path` restringe os arquivos.
 4. Leia o `tsconfig` efetivo (com `extends`) e a config de lint. Registre as flags ligadas. A severidade de cada furo depende delas: `!` com `noUncheckedIndexedAccess` ligado e `arr[0]!` tem justificativa diferente de `map.get(k)!`.
@@ -146,7 +146,7 @@ Standalone: ao final, mostre o markdown. Não altere código.
 - `strict` desligado no `tsconfig` de pacote publicado ou de app inteira, sem plano.
 
 **MAJOR**
-- `any` ou `as` na fronteira de I/O (`res.json() as T`, `JSON.parse() as T`, `catch (e: any)` acessando `e.response.data`).
+- `any` ou `as` na fronteira de I/O (`res.json() as T`, `JSON.parse() as T`, `catch (e: any)` acessando `e.response.data`) — reporte o furo de tipo e registre handoff para `review-contratos` quando faltar schema de validação em runtime.
 - `@ts-nocheck` ou `@ts-ignore` sem motivo em código de regra de negócio.
 - Modelo de estado com booleanos que permite combinação ilegal, usado em fluxo de pagamento, matrícula, nota ou progresso.
 - Type predicate que retorna `true` sem checagem.

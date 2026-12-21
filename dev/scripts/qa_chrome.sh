@@ -1,7 +1,7 @@
 #!/bin/bash
 # Uso: qa_chrome.sh <up|status|down>. JSON com "cdp" para `agent-browser --cdp`: só a reserva headless na 9333, nunca o Chrome do Marcelo.
 port="${QA_CHROME_PORT:-9333}"
-dir="$HOME/.claude/qa/chrome"
+dir="$HOME/.gemini/qa/chrome"
 pidf="$dir/chrome.pid"
 bin=$(ls -d "$HOME"/.agent-browser/browsers/chrome-*/"Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing" 2>/dev/null | sort -V | tail -1)
 open_port() { nc -z -G 1 127.0.0.1 "$1" >/dev/null 2>&1; }
@@ -16,7 +16,7 @@ case "${1:-status}" in
       --no-first-run --no-default-browser-check --hide-scrollbars --mute-audio about:blank >"$dir/chrome.log" 2>&1 &
     echo $! >"$pidf"
     for _ in $(seq 1 50); do open_port "$port" && break; sleep 0.2; done
-    open_port "$port" || { echo '{"ok":false,"erro":"reserva headless nao abriu a porta; ver ~/.claude/qa/chrome/chrome.log"}'; exit 1; }
+    open_port "$port" || { echo '{"ok":false,"erro":"reserva headless nao abriu a porta; ver ~/.gemini/qa/chrome/chrome.log"}'; exit 1; }
     nohup "$0" watch >/dev/null 2>&1 &
     printf '{"ok":true,"modo":"headless","cdp":"%s"}\n' "$port" ;;
   watch)

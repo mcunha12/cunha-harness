@@ -6,13 +6,13 @@ Roda quando a feature começa: `devstate.py phase <dir> planning`. Nunca roda an
 2. Branches. Crie `feat/<slug>` em cada repo a partir da base e registre em `state.json`.
 3. Baseline de falhas. Rode uma vez, na base, os testes da área que a feature toca (via `heavy_lock.sh`, workers limitados). Grave os que já falham: `devstate.py baseline <dir> '<json-list>'`. Task, testes finais e gate não reinvestigam essas falhas.
 4. Plano. Dispare 1 agente com `prompts/plan-feature.md`. Ele lê o código uma vez e grava `plan.json`, `plan.md` e o `steps.json` de cada task com UI. O baseline e o plano podem rodar na mesma mensagem. Modelo:
-   - trilha curta: o mapeamento da Fase 1 cita até 5 arquivos num repo só e a spec não toca tema de risco 4 ou 5 (tabela abaixo). Plano em `sonnet` `medium`. Grave a decisão com o motivo;
-   - senão, `opus` `high`.
+   - trilha curta: o mapeamento da Fase 1 cita até 5 arquivos num repo só e a spec não toca tema de risco 4 ou 5 (tabela abaixo). Plano em `Gemini Neon (Medium)`. Grave a decisão com o motivo;
+   - senão, `Gemini Neon (Medium)`.
 5. Conferência. Leia o `plan.json`:
    - toda task toca um repo só;
    - `depends_on` cita só tasks anteriores na lista;
    - toda task com `has_ui` tem `tasks/<id>/steps.json`;
-   - plano da trilha curta sem task de risco 4 ou 5. Com uma, refaça o plano em `opus` `high` e grave a decisão.
+   - plano da trilha curta sem task de risco 4 ou 5. Com uma, refaça o plano em `Gemini Neon (Medium)` e grave a decisão.
 
    Erro: devolva ao mesmo agente (SendMessage) com a lista do que corrigir.
 6. `devstate.py phase <dir> execution`. A execução começa sem esperar aprovação. Ao Marcelo vai 1 linha: número de tasks, repos e o tipo de gate (curto, lean ou full).
@@ -31,8 +31,8 @@ O plano escolhe o modelo de cada task e os overrides da review. O risco escolhe 
 
 Modelo da task (tabela da SKILL.md, seção 4):
 
-- Lógica: `haiku` `medium`. `sonnet` `medium` com complexidade 4 ou 5, lógica nova não trivial ou 5 ou mais regras de negócio.
-- UI: `sonnet` `medium`. `sonnet` `high` ou `opus` `medium` com tela nova, estado de tela complexo ou animação.
+- Lógica: `Gemini Helium (Medium)`. `Gemini Neon (Medium)` com complexidade 4 ou 5, lógica nova não trivial ou 5 ou mais regras de negócio.
+- UI: `Gemini Neon (Medium)`. `Gemini Neon (Medium)` ou `Gemini Neon (Medium)` com tela nova, estado de tela complexo ou animação.
 - Task com lógica e UI conta como UI.
 
 Review:

@@ -61,19 +61,19 @@ Loop por tela:
 
 ### Propostas de UI com Impeccable
 
-Toda opção de UI passa pelo Impeccable antes de ir ao navegador (usuário, 18/12/2026). A CLI é `~/.claude/skills/impeccable/scripts/impeccable`.
+Toda opção de UI passa pelo Impeccable antes de ir ao navegador (usuário, 18/12/2026). A CLI é `~/.gemini/config/skills/impeccable/scripts/impeccable`.
 
 1. Uma opção por solução diferente, sem teto de quantidade. Duas opções em que uma é a outra mais evoluída viram uma só: mostre a mais evoluída. Cada opção aparece no dispositivo prioritário, nas orientações que o produto comporta, lado a lado (`class="split"`).
 2. Carregue a skill `impeccable`. Rode `impeccable context --target <rota ou arquivo>` uma vez por tela, com o cwd no repo clonado na Fase 1. Sem repo, rode sem `--target`.
-3. Monte o brief da tela pelo `~/.claude/skills/impeccable/reference/shape.md`: 3 a 5 itens (job, modo da tela, estados, hierarquia, o que não muda). As perguntas do `shape` entram no lote de perguntas, sem rodada própria.
-4. Escreva as 5 linhas de direção (`~/.claude/skills/dev/references/unslop.md`):
+3. Monte o brief da tela pelo `~/.gemini/config/skills/impeccable/reference/shape.md`: 3 a 5 itens (job, modo da tela, estados, hierarquia, o que não muda). As perguntas do `shape` entram no lote de perguntas, sem rodada própria.
+4. Escreva as 5 linhas de direção (`~/.gemini/config/skills/dev/references/unslop.md`):
    - Produto: o que faz e para quem, em 1 frase.
    - Caráter: 2 a 3 palavras concretas. Proibido "clean", "moderno", "elegante", "minimalista", "premium".
    - Mundo: o lugar ou material de onde o produto vem. Define o tom dos neutros, o acento e o visual.
    - Momentos: os 1 ou 2 pontos onde a tela ganha cor e detalhe.
    - Assinatura: 1 detalhe que só esse produto teria, usado sempre igual.
    Produto com marca real mantém a marca e monta a direção em volta dela. A direção vale para a iniciativa inteira: escreva uma vez e grave no `estado.md`.
-5. Leia `~/.claude/skills/impeccable/reference/craft-floor.md` antes do mockup. Só tokens e componentes do design system de hoje, levantados na Fase 1. Conteúdo real do domínio, sem lorem ipsum.
+5. Leia `~/.gemini/config/skills/impeccable/reference/craft-floor.md` antes do mockup. Só tokens e componentes do design system de hoje, levantados na Fase 1. Conteúdo real do domínio, sem lorem ipsum.
 6. Rode `impeccable detect <arquivo do mockup>` até zerar os achados. Achado que é decisão do design system fica, com o motivo em 1 linha.
 7. A opção escolhida, o brief da tela e a direção entram no épico §7 e no brief da Fase 4.
 

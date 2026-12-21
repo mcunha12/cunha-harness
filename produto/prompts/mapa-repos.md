@@ -1,6 +1,6 @@
 # Mapa dos repos (Fase 1)
 
-Agente: `model: "haiku"`, `effort: "medium"`. Um agente por grupo de repos (ex.: front + BFF + API de um produto; backoffice). Disparo em paralelo, antes da primeira pergunta ao usuário.
+Agente: `model: "Gemini Helium (Medium)"`, `effort: "medium"`. Um agente por grupo de repos (ex.: front + BFF + API de um produto; backoffice). Disparo em paralelo, antes da primeira pergunta ao usuário.
 
 Preencha os colchetes. As perguntas saem do pedido: cada uma cobre uma parte que o pedido muda.
 

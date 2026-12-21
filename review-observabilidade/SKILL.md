@@ -101,7 +101,7 @@ PII em log, em trace e em analytics pertence a esta skill. O review-seguranca s�
 
 ## Processo
 
-1. Leia os 4 arquivos de `~/.claude/skills/master-review/references/`: `output-contract.md`, `severity-rubric.md`, `review-rules.md`, `ownership-matrix.md`.
+1. Leia os 4 arquivos de `~/.gemini/config/skills/master-review/references/`: `output-contract.md`, `severity-rubric.md`, `review-rules.md`, `ownership-matrix.md`.
 2. Detecte a stack pela tabela de `review-rules.md`. Leia `references/generic.md` e o reference de cada tecnologia detectada, entre `typescript.md`, `react.md`, `nestjs.md`, `node.md`, `llm-sdks.md`, `python.md`. Registre em `stack_references_loaded`.
 3. Obtenha o diff. Com context packet do orquestrador, use-o. Standalone, detecte a base (`main`, `master`, `develop`) e rode `git diff $(git merge-base <base> HEAD)...HEAD`. Com `--uncommitted`, inclua staged e unstaged. `--path` restringe por glob.
 4. Descubra o que o repo já usa: logger, bootstrap de OTel e APM (`instrumentation.ts`, `newrelic.js`, `Sentry.init`), middleware de request id, dicionário de eventos de analytics, nomes de métricas existentes. Revise contra esse padrão local.
@@ -116,8 +116,8 @@ Standalone: mostre o markdown no final. Não altere código.
 
 **BLOCKER**
 - Token, `Authorization`, cookie ou senha indo para log, trace ou analytics.
-- PII direta de aluno (CPF, e-mail, nome com nota, caso clínico) logada em `info`/`error` em rota de produção.
-- Prompt completo de LLM com dado de aluno enviado a log sem redação.
+- PII direta de usuário (CPF, e-mail, nome com dado sensível, caso clínico) logada em `info`/`error` em rota de produção.
+- Prompt completo de LLM com dado pessoal enviado a log sem redação.
 
 **MAJOR**
 - Label de métrica com `userId`, e-mail ou URL com id: explosão de cardinalidade.
@@ -146,7 +146,7 @@ Standalone: mostre o markdown no final. Não altere código.
 - Log de `userId` interno opaco (UUID) é pseudonimizado. Reporte só se o id for CPF, matrícula pública ou e-mail.
 - `logger.error` em exceção realmente inesperada (5xx) está correto.
 - Label de baixa cardinalidade (status, método, rota templatizada, nome de feature) vale.
-- Em dev/staging com gate `window.env.ENVIRONMENT !== 'prod'`, log de depuração é aceitável.
+- Em dev/staging com gate de ambiente (`NODE_ENV !== 'production'` ou equivalente do repo), log de depuração é aceitável.
 - Duplicidade de erro entre filter global e `captureException` com tags novas pode ser deliberada. Verifique `beforeSend`/dedupe antes.
 - Em analytics, `StrictMode` só duplica em dev. Confirme se o disparo duplica também em produção (remontagem real, deps instáveis) antes de elevar a MAJOR.
 - Confiança baixa exige dizer o que confirmaria (config do logger, bootstrap do tracer, painel).

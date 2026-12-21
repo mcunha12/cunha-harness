@@ -11,7 +11,7 @@ STOPWORDS = set("""a o os as de da do das dos e em no na nos nas um uma uns umas
 isso esse essa este esta desse dessa deste desta aqui ali the and for use with via não nao como mais sobre
 pr mr diff""".split())
 REF = re.compile(r"`((?:references|scripts|prompts|domains)/[\w./-]+)`")
-ABS_REF = re.compile(r"~/\.claude/skills/([\w-]+)/([\w./-]+)")
+ABS_REF = re.compile(r"~/\.gemini/config/skills/([\w-]+)/([\w./-]+)")
 
 
 def _frontmatter(text):

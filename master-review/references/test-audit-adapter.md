@@ -1,6 +1,6 @@
 # Adapter: test-audit → output contract
 
-A skill `test-audit` (`~/.claude/skills/test-audit/SKILL.md`) não é modificada. Ela devolve prosa com veredito por teste. O orquestrador converte assim. Prefixo de id: `TST`.
+A skill `test-audit` (`~/.gemini/config/skills/test-audit/SKILL.md`) não é modificada. Ela devolve prosa com veredito por teste. O orquestrador converte assim. Prefixo de id: `TST`.
 
 | Saída da test-audit | severity | category | auto_fixable |
 |---|---|---|---|

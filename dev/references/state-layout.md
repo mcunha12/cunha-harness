@@ -1,7 +1,7 @@
 # Layout de estado
 
 ```
-~/.claude/dev/
+~/.gemini/dev/
   features/<feature-slug>/
     state.json        # fonte da verdade; só devstate.py escreve
     spec.md           # Fase 1
@@ -32,7 +32,7 @@ Escrita sempre atômica (arquivo temporário + rename), pelo `devstate.py`.
   "tasks": [
     {"id": "T1", "title": "Tabela de preferências", "repo": "api-bff",
      "files": ["db/migrations/001.sql"], "depends_on": [],
-     "complexity": 3, "risk": 5, "model": "haiku", "effort": "medium",
+     "complexity": 3, "risk": 5, "model": "Gemini Helium (Medium)", "effort": "medium",
      "has_ui": false, "changes_behavior": true}
   ]
 }
@@ -62,15 +62,15 @@ Escrita sempre atômica (arquivo temporário + rename), pelo `devstate.py`.
 }
 ```
 
-- `attempts` sobe a cada `task-status running`. A tentativa 2 roda em Sonnet.
+- `attempts` sobe a cada `task-status running`. A tentativa 2 roda em Gemini Neon (Medium).
 - `implemented` = a task commitou e ficou verde. `done` = a task entrou na branch da feature.
 - Gate: `pending` → `testing` → `tested` → `running` → `passed` ou `blocked`. `pause` devolve `testing` a `pending` e `running` a `tested`.
 
 ## Logs
 
 - `decisions.jsonl`: `{"id": "D1", "text": "…", "origin": "fonte | código | resposta | orquestrador | impeccable", "at": "…"}`.
-- `costs.jsonl`: `{"agent_role": "task", "model": "haiku", "task": "T1", "tokens": 1234, "duration_ms": 5000}`. Use o uso de tokens da notificação do agente; sem ele, `tokens: null`.
-- `calibration.jsonl`: só o `task-status done` grava. `{"task": "T2", "model": "haiku", "effort": "medium", "model_final": "haiku", "complexity": 3, "complexity_real": 5, "risk": 2, "has_ui": false, "files_planned": 3, "files_changed": 25, "files_unplanned": [], "attempts": 1, "tokens": 193189, "duration_ms": 388068, "at": "…"}`. `complexity_real` sai da contagem de `files_changed` pela tabela "Notas do plano". `model_final` é o modelo da última linha de custo da task. Glob do plano conta como previsto.
+- `costs.jsonl`: `{"agent_role": "task", "model": "Gemini Helium (Medium)", "task": "T1", "tokens": 1234, "duration_ms": 5000}`. Use o uso de tokens da notificação do agente; sem ele, `tokens: null`.
+- `calibration.jsonl`: só o `task-status done` grava. `{"task": "T2", "model": "Gemini Helium (Medium)", "effort": "medium", "model_final": "Gemini Helium (Medium)", "complexity": 3, "complexity_real": 5, "risk": 2, "has_ui": false, "files_planned": 3, "files_changed": 25, "files_unplanned": [], "attempts": 1, "tokens": 193189, "duration_ms": 388068, "at": "…"}`. `complexity_real` sai da contagem de `files_changed` pela tabela "Notas do plano". `model_final` é o modelo da última linha de custo da task. Glob do plano conta como previsto.
 
 ## run.json (por repo)
 

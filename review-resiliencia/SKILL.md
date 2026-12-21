@@ -60,13 +60,11 @@ Cada item segue o formato sinal no código, impacto, correção típica.
 - **config sem validação no boot.** Sinal: `process.env.X` lido na hora do uso, `parseInt` sem checagem. Impacto: o erro aparece na primeira request, em produção. Correção: schema (zod, `@nestjs/config` com `validate`, pydantic-settings) falhando na inicialização.
 - **timer e conexão que mantêm o processo vivo** em job e script: sem `process.exit` coerente ou `unref`.
 
-### 6. Front-end
+### 6. Front-end (resiliência de chamadas)
 
-- **sem error boundary** em torno de remote do Module Federation, rota ou widget isolado. Impacto: um throw no render derruba a árvore. Correção: boundary por fronteira, com fallback e reset.
-- **decode de dado externo sem try/catch** (`JSON.parse`, `atob`). Correção: try/catch com estado de erro local.
 - **retry do react-query em mutation.** Sinal: `retry` configurado em `useMutation` sobre operação não idempotente. Correção: `retry: false` na mutation, ou idempotency key.
-- **`onError` ausente** que deixa o usuário sem feedback, ou estado `loading` que nunca sai após erro.
-- **callback assíncrono após unmount** sem guard ou `AbortController`.
+- **`onError` ausente** que deixa o usuário sem feedback, ou estado `loading` que nunca sai após erro (sem `finally`).
+*(Error boundary em Module Federation, `JSON.parse` no client e cleanup de effect/unmount pertencem a `review-front`.)*
 
 ## Fora de escopo e dono
 
@@ -77,6 +75,7 @@ Cada item segue o formato sinal no código, impacto, correção típica.
 | Shape de request/response, código de status como contrato, versionamento | review-contratos | handoff |
 | Log, trace e métrica de erro, PII em log | review-observabilidade | handoff |
 | Lock de DDL, backfill, expand/contract | review-migrations | handoff |
+| Error boundary, `JSON.parse` no client, cleanup de `useEffect`/unmount | review-front | handoff |
 | Ausência de teste para o caminho de falha | test-audit | handoff |
 | Naming e complexidade do `try/catch` | review-legibilidade | ignorar |
 
@@ -84,7 +83,7 @@ O dono reporta. Esta skill registra handoff de uma linha e segue.
 
 ## Processo
 
-1. Leia os 4 arquivos de `~/.claude/skills/master-review/references/`: `output-contract.md`, `severity-rubric.md`, `review-rules.md`, `ownership-matrix.md`.
+1. Leia os 4 arquivos de `~/.gemini/config/skills/master-review/references/`: `output-contract.md`, `severity-rubric.md`, `review-rules.md`, `ownership-matrix.md`.
 2. Detecte a stack pela tabela de `review-rules.md`. Leia `references/generic.md` e o reference de cada tecnologia detectada, entre `typescript.md`, `react.md`, `nestjs.md`, `node.md`, `prisma-postgres.md`, `python.md`. Registre os lidos em `stack_references_loaded`.
 3. Obtenha o diff. Com context packet do orquestrador, use-o. Standalone, detecte a base (`main`, `master` ou `develop`) e rode `git diff $(git merge-base <base> HEAD)...HEAD`. Com `--uncommitted`, inclua staged e unstaged. `--path` restringe por glob.
 4. Analise cada hunk com I/O ou tratamento de erro. Monte, por chamada, a tabela mental: timeout, retry, idempotência, destino do erro, liberação de recurso.

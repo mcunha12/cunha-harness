@@ -13,7 +13,7 @@ Ler o diff como um revisor de fora, sem as justificativas do time, e apontar tud
 ## Entrada
 
 - O diff e a spec da feature, quando houver.
-- Sem as convenções do repo: o orquestrador não as envia. Não leia `CLAUDE.md`, README de convenções ou config de lint.
+- Sem as convenções do repo: o orquestrador não as envia. Não leia `CLAUDE.md`/`GEMINI.md`, README de convenções ou config de lint.
 
 ## O que criticar
 
@@ -33,8 +33,8 @@ Tudo o que o diff toca:
 - `evidence`: trecho literal do diff.
 - `problem`: o motivo e a consequência concreta (o que quebra, para quem, quando).
 - `fix`: o que fazer, concreto. "Considere melhorar" é inválido.
-- Sem teto de achados. Ordene por severidade × confiança.
-- Severidade pela rubrica global (`~/.claude/skills/master-review/references/severity-rubric.md`). Crítica de gosto sem consequência é NIT.
+- Máximo de ~20 achados, ordenados por severidade × confiança (priorize BLOCKER, MAJOR e MINOR). Não invente defeito só para encher lista: zero críticas em trecho limpo é válido.
+- Severidade pela rubrica global (`~/.gemini/config/skills/master-review/references/severity-rubric.md`). Crítica de gosto sem consequência é NIT.
 
 Crítica sem motivo é descartada pelo orquestrador.
 
@@ -44,7 +44,7 @@ Crítica sem motivo é descartada pelo orquestrador.
 
 ## Processo
 
-1. Leia `output-contract.md` e `severity-rubric.md` em `~/.claude/skills/master-review/references/`.
+1. Leia `output-contract.md` e `severity-rubric.md` em `~/.gemini/config/skills/master-review/references/`.
 2. Obtenha o diff (context packet do orquestrador ou `git diff $(git merge-base <base> HEAD)...HEAD`).
 3. Leia cada hunk e o arquivo inteiro onde ele está. Para cada trecho, pergunte o que um revisor exigente de outra empresa reprovaria.
 4. Emita no output contract. Prefixo dos ids: `ROAST`.

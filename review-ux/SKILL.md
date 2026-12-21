@@ -12,7 +12,7 @@ Reduzir a carga cognitiva do usuário para ir do ponto A ao ponto B e resolver o
 
 ## Entrada
 
-- Prints do fluxo real de cliques, capturados pelo orquestrador no passo 8b da master-review com `~/.claude/skills/master-review/scripts/mobile_flow.py`, nos 6 aparelhos, nas orientações que o produto comporta: celulares primeiro (`--device iphone-se`, `iphone-pro-max`), tablets depois (`tablet`, `tablet-alta`), desktops por último (`desktop`, `desktop-alta`); `--orientacao` para a outra orientação. Standalone, capture você mesmo com o `agent-browser` (skill `agent-browser-core`): `agent-browser set viewport <w> <h>`, siga os cliques e `agent-browser screenshot`. Nunca use `--window-size=375` do Chrome: o headless não abre janela abaixo de 500 px e o print sai cortado.
+- Prints do fluxo real de cliques, capturados pelo orquestrador no passo 8b da master-review com `~/.gemini/config/skills/master-review/scripts/mobile_flow.py`, nos 6 aparelhos, nas orientações que o produto comporta: celulares primeiro (`--device iphone-se`, `iphone-pro-max`), tablets depois (`tablet`, `tablet-alta`), desktops por último (`desktop`, `desktop-alta`); `--orientacao` para a outra orientação. Standalone, capture você mesmo com a CLI `agent-browser`: `agent-browser set viewport <w> <h>`, siga os cliques e `agent-browser screenshot`. Nunca use `--window-size=375` do Chrome: o headless não abre janela abaixo de 500 px e o print sai cortado.
 - O diff.
 - O job to be done da spec. Sem spec, escreva o job em uma frase a partir do diff e marque como inferido.
 
@@ -22,12 +22,12 @@ Leia `references/caminho-a-b.md`: 10 dimensões, fontes, heurísticas SMART e co
 
 ## Processo
 
-1. Leia `~/.claude/skills/master-review/references/output-contract.md`, `severity-rubric.md` e `ownership-matrix.md`.
+1. Leia `~/.gemini/config/skills/master-review/references/output-contract.md`, `severity-rubric.md` e `ownership-matrix.md`.
 2. Escreva o job to be done e o ponto A.
 3. Percorra os prints de iPhone SE na ordem do fluxo, capturados com `--device iphone-se`. Conte passos, decisões, campos e itens a lembrar. Depois, os prints de tablet (`--device tablet`) e desktop (`--device desktop`).
 4. Passe cada tela pelas 10 dimensões. Repita no tablet e no desktop só o que muda de layout.
 5. Classifique com a rubrica abaixo e a global.
-6. Emita no output contract. Prefixo dos ids: `UX`. `evidence` cita o print (`arquivo.png`) e o trecho do diff. `problem` diz o custo no caminho A→B.
+6. Emita no output contract. Prefixo dos ids: `UX`. Máximo de ~15 achados. `evidence` cita o print (`arquivo.png`) e o trecho do diff. `problem` diz o custo no caminho A→B.
 
 Standalone: mostre o markdown no final. Não altere código.
 
