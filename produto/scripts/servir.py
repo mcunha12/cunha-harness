@@ -23,7 +23,7 @@ HORAS_SERVIDOR, HORAS_TUNEL = 4.0, 1.0
 ESPERA_TUNEL = 40
 URL_TUNEL = re.compile(r"https://(?!api\.)[a-z0-9-]+\.trycloudflare\.com")
 URL_LOCAL = re.compile(r"^http://(?:127\.0\.0\.1|localhost):(\d+)/?$")
-PREFIXOS = {"nohup", "env", "sudo", "exec", "time", "command", "caffeinate", "setsid", "then", "do", "else", "!", "{"}
+PREFIXOS = {"nohup", "env", "sudo", "exec", "time", "command", "caffeinate", "setsid", "then", "do", "else", "!", "{", "uv", "poetry", "run", "timeout"}
 SHELLS = {"bash", "sh", "zsh"}
 
 
@@ -406,7 +406,7 @@ def comandos(texto):
 
 def abre_solto(texto):
     for partes in comandos(texto):
-        while partes and (partes[0] in PREFIXOS or partes[0].startswith("-") or re.match(r"^\w+=", partes[0])):
+        while partes and (partes[0] in PREFIXOS or partes[0].startswith("-") or re.match(r"^(\w+=|[\d.]+[smh]?$)", partes[0])):
             partes = partes[1:]
         if not partes:
             continue
@@ -417,7 +417,7 @@ def abre_solto(texto):
             for i, a in enumerate(args):
                 if a == "-mhttp.server" or (a == "-m" and args[i + 1:i + 2] == ["http.server"]):
                     return True
-                if a == "-m" or a == "-c" or not a.startswith("-"):
+                if a in ("-m", "-c") or not (a.startswith("-") or args[i - 1] in ("-W", "-X")):
                     break
         if programa == "cloudflared" and any(a == "--url" or a.startswith("--url=") for a in args):
             return True
