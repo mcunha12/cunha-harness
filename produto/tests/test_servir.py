@@ -91,11 +91,11 @@ class ServirTest(unittest.TestCase):
         self.soltos.append(p)
         return p
 
-    def servidor_solto(self, cwd):
+    def servidor_solto(self, cwd, *extra):
         with socket.socket() as s:
             s.bind(("127.0.0.1", 0))
             porta = s.getsockname()[1]
-        p = self.solto(sys.executable, "-m", "http.server", str(porta), "--bind", "127.0.0.1", cwd=cwd)
+        p = self.solto(sys.executable, "-m", "http.server", str(porta), "--bind", "127.0.0.1", *extra, cwd=cwd)
         self.assertTrue(espera(lambda: responde(f"http://127.0.0.1:{porta}/")))
         return p, porta
 
@@ -134,13 +134,47 @@ class ServirTest(unittest.TestCase):
         self.assertEqual(json.loads(self.rodar("listar").stdout), [])
         self.assertEqual(self.rodar("conferir", self.workspace).returncode, 0)
 
-    def test_faxina_fecha_tunel_orfao_do_vigia_morto(self):
+    def test_tunel_orfao_do_vigia_morto_fecha_sem_ninguem_pedir(self):
         item = self.subir("--tunel")
         os.kill(item["pid"], signal.SIGKILL)
-        self.assertTrue(espera(lambda: not vivo(item["pid"])))
-        self.assertTrue(vivo(item["pid_tunel"]))
-        self.assertEqual(self.rodar("faxina").returncode, 0)
         self.assertTrue(espera(lambda: not vivo(item["pid_tunel"])))
+
+    def test_faxina_encerra_vigia_travado_depois_do_prazo(self):
+        item = self.subir("--tunel", "--horas", "0.0008")
+        os.kill(item["pid"], signal.SIGSTOP)
+        time.sleep(3)
+        self.assertTrue(vivo(item["pid"]))
+        self.assertEqual(self.rodar("faxina").returncode, 0)
+        self.assertFalse(vivo(item["pid"]) or vivo(item["pid_tunel"]))
+
+    def test_tunel_para_servidor_que_ja_existe(self):
+        _, porta = self.servidor_solto(self.tmp)
+        r = self.rodar("tunel", "--projeto", "iniciativa", "--url", f"http://127.0.0.1:{porta}")
+        self.assertEqual(json.loads(r.stdout)["url_publica"], "https://pasta-de-teste.trycloudflare.com")
+        self.assertEqual(self.rodar("conferir", self.workspace).returncode, 1)
+        self.rodar("parar", "iniciativa")
+        self.assertEqual(self.rodar("conferir", self.workspace).returncode, 0)
+        self.assertTrue(responde(f"http://127.0.0.1:{porta}/"))
+
+    def test_recusa_servir_a_home_e_o_que_esta_acima(self):
+        for pasta in (os.path.expanduser("~"), "/"):
+            with self.subTest(pasta=pasta):
+                self.assertEqual(self.rodar("subir", pasta, "--projeto", "iniciativa").returncode, 1)
+
+    def test_pasta_sem_index_nao_lista_arquivos(self):
+        os.makedirs(os.path.join(self.telas, "rascunhos"))
+        self.assertFalse(responde(self.subir()["url"] + "/rascunhos/"))
+
+    def test_conferencia_sem_lsof_nao_libera_a_entrega(self):
+        falso = os.path.join(self.tmp, "bin")
+        os.makedirs(falso)
+        with open(os.path.join(falso, "lsof"), "w") as f:
+            f.write("#!/bin/sh\necho quebrado >&2\nexit 1\n")
+        os.chmod(os.path.join(falso, "lsof"), 0o755)
+        self.env["PATH"] = falso + os.pathsep + self.env["PATH"]
+        self.assertEqual(self.rodar("entregar", self.workspace).returncode, 1)
+        with open(self.estado) as f:
+            self.assertIn("Fase: 6", f.read())
 
     def test_faxina_preserva_o_que_esta_no_prazo(self):
         item = self.subir()
@@ -185,6 +219,12 @@ class ServirTest(unittest.TestCase):
         self.assertEqual(r.returncode, 1)
         self.assertIn(str(p.pid), r.stdout)
         self.assertIn(str(tunel.pid), r.stdout)
+
+    def test_conferencia_acha_servidor_iniciado_de_fora_da_pasta(self):
+        p, _ = self.servidor_solto(self.tmp, "-d", self.telas)
+        r = self.rodar("conferir", self.workspace)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn(str(p.pid), r.stdout)
 
     def test_conferencia_ignora_servidor_de_outra_iniciativa(self):
         outra = os.path.join(self.tmp, "iniciativa-2")
