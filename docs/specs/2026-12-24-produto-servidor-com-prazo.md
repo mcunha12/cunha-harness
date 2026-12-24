@@ -29,7 +29,7 @@ A conferência olha quatro fontes: o registro, o companion, processo que escuta 
 
 | Falha | Resposta |
 |---|---|
-| O túnel ignora o pedido de encerramento | Encerramento forçado depois de 5 s |
+| O túnel ignora o pedido de encerramento | Encerramento forçado depois de 5 s; 8 s quando o vigia já morreu |
 | O vigia morre e o túnel sobra | Um segundo processo, a sentinela, nota em até 2 s e fecha o túnel |
 | O vigia trava e passa do prazo | A `faxina` encerra à força |
 | A pasta pedida é a home, uma pasta acima dela ou não existe | Recusa; nada sobe |

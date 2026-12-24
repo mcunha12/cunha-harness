@@ -255,6 +255,9 @@ class ServirTest(unittest.TestCase):
             "PORT=1 env A=b python3.13 -m http.server",
             "ls\npython3 -m http.server",
             "bash -c 'python3 -m http.server 8000'",
+            "uv run python -m http.server",
+            "timeout 5 python3 -m http.server",
+            "python3 -W ignore -m http.server",
             "cloudflared tunnel --no-autoupdate --url http://127.0.0.1:8791",
             "/opt/homebrew/bin/cloudflared tunnel --url=http://127.0.0.1:8791",
             "echo $(cloudflared --url http://127.0.0.1:1)",
@@ -272,6 +275,7 @@ class ServirTest(unittest.TestCase):
             "cloudflared tunnel list",
             "cloudflared --version",
             "make tunnel",
+            "python3 script.py -m http.server",
             "echo 'aspas abertas",
         ):
             with self.subTest(comando=comando):
