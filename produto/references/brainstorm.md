@@ -46,7 +46,7 @@ bash <skill>/scripts/companion/start-server.sh --project-dir <workspace> --open
 1. A saída traz `url`, `screen_dir` e `state_dir`. Grave os três no `estado.md` › Companion. Passe ao usuário a `url` completa, com o `?key=`.
 2. Os arquivos ficam em `<workspace>/.superpowers/brainstorm/`.
 3. Antes de cada tela, confira que `<state_dir>/server-info` existe e `<state_dir>/server-stopped` não. Se caiu, rode o mesmo comando: a porta e a aba aberta se mantêm.
-4. Remote Control ativo (o sistema avisa que o usuário acompanha a conversa de outro dispositivo): abra o túnel junto com o companion, sem perguntar, e mande o link do túnel no lugar do localhost. O usuário liga o Remote Control quando sai de casa (Marcelo, 23/11/2026). Usuário fora do PC por outro aviso: mesma coisa. Abra o túnel com `run_in_background: true`, `cloudflared tunnel --no-autoupdate --url http://127.0.0.1:<porta>`. Mande o link `trycloudflare.com` com o `?key=`. Feche o túnel ao fim dos mockups.
+4. Remote Control ativo (o sistema avisa que o usuário acompanha a conversa de outro dispositivo): abra o túnel junto com o companion, sem perguntar, e mande o link do túnel no lugar do localhost. O usuário liga o Remote Control quando sai de casa (Marcelo, 23/11/2026). Usuário fora do PC por outro aviso: mesma coisa. Abra o túnel com `python3 <skill>/scripts/servir.py tunel --projeto <slug> --url http://127.0.0.1:<porta>`. Mande a `url_publica` com o `?key=`. O túnel fecha sozinho em 1 h: rode de novo para renovar, e o link muda. Feche com `servir.py parar <slug>` ao fim dos mockups.
 
 Loop por tela:
 
