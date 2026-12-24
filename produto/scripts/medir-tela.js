@@ -1,4 +1,4 @@
-// Mede texto cortado, fonte < 11px, alvo < 44px (só celular) e contraste < 4,5:1 em cada tela de uma prancha.
+// Mede texto cortado, fonte < 11px, alvo < 44px (só celular), contraste < 4,5:1 e imagem sem espaço reservado em cada tela de uma prancha.
 (celular) => {
   const LIM = 12;
   const raiz = [...document.body.querySelectorAll("div")].find(d => getComputedStyle(d).display === "grid");
@@ -23,7 +23,7 @@
   };
   const rolaX = (e, ate) => { for (let a = e.parentElement; a && a !== ate; a = a.parentElement) if (/auto|scroll/.test(getComputedStyle(a).overflowX)) return true; return false; };
   const amostra = e => (e.innerText || e.value || e.getAttribute("aria-label") || e.tagName).trim().replace(/\s+/g, " ").slice(0, 50);
-  const achados = { cortado: [], fonte: [], alvo: [], contraste: [] };
+  const achados = { cortado: [], fonte: [], alvo: [], contraste: [], imagem_sem_reserva: [] };
   const add = (tipo, item) => { if (achados[tipo].length < LIM) achados[tipo].push(item); };
   for (const { passo, el } of telas) {
     const caixa = el.getBoundingClientRect();
@@ -48,6 +48,12 @@
       }
       if (celular && e.matches("a,button,input:not([type=hidden]),select,textarea,[role=button],[role=tab],[role=checkbox],[role=radio],[role=switch],[role=link],[role=menuitem]") && (r.width < 44 || r.height < 44))
         add("alvo", { passo, texto: amostra(e), px: [Math.round(r.width), Math.round(r.height)] });
+      if (e.tagName === "IMG") {
+        const temAttrs = e.hasAttribute("width") && e.hasAttribute("height");
+        const temAspect = s.aspectRatio && s.aspectRatio !== "auto";
+        const temInline = e.style.width && e.style.height;
+        if (!temAttrs && !temAspect && !temInline) add("imagem_sem_reserva", { passo, texto: e.getAttribute("alt") || e.getAttribute("src") || "img" });
+      }
     }
   }
   return achados;
