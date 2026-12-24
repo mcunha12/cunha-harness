@@ -43,6 +43,6 @@ with sync_playwright() as p:
         pag.close()
     nav.close()
 json.dump(medidas, open(os.path.join(out, "medidas.json"), "w"), ensure_ascii=False, indent=1)
-contagem = {t: sum(len(m.get(t, [])) for m in medidas.values()) for t in ("cortado", "fonte", "alvo", "contraste")}
+contagem = {t: sum(len(m.get(t, [])) for m in medidas.values()) for t in ("cortado", "fonte", "alvo", "contraste", "imagem_sem_reserva")}
 print(json.dumps({"ok": ok, "falha": falha, "medidas": contagem, "pranchas_com_medida": len(medidas)}))
 sys.exit(1 if falha else 0)

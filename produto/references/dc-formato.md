@@ -52,6 +52,8 @@ class Component extends DCLogic {
 - Sem `innerHTML`, sem `appendChild`, sem `<iframe>`, sem rede além das fontes acima, sem handler global de teclado.
 - Acessível como desenhado: `<button>`, `<a href="#">`, `<input>` com `<label>`. `aria-label` em botão só com ícone. Contraste de texto ≥ 4.5:1 (cinza de texto mínimo `#5f6666` sobre branco).
 - Sem lorem ipsum, sem gradiente decorativo (só a faixa "Olá" da Home, que existe hoje), sem card com borda colorida só à esquerda, sem emoji.
+- Imagens e mídia com espaço reservado (zero layout shift): toda `<img>` ou container de mídia declara `width` e `height` explícitos ou `aspect-ratio` fixo, fundo placeholder neutro (`#e9ebed` ou token de superfície) e `object-fit: cover`.
+- Badges apenas para exceções: nunca use badge/pill colorido para estado normal ou esperado; dado recorrente vai em texto simples.
 
 ## 2. Viewports e layout
 

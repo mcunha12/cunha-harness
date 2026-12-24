@@ -29,6 +29,7 @@ Flags: `--sem-deps` pula as 3. `--sem-impeccable` pula só o Impeccable. Para at
 |---|---|
 | `dev` | Pipeline de desenvolvimento: requisitos, um plano por feature, até 3 tasks em paralelo, testes e gate único com QA no fim (lean por padrão), Impeccable quando o repo tem setup, pausa e retomada. |
 | `produto` | Escopo de uma iniciativa de produto sem desenvolver: épico, user stories, regras de negócio e telas de alta fidelidade. Aplica os comentários do Artifact de telas. |
+| `referencias-ui` | Busca referências gratuitas de UI de apps grandes (Mobbin, Screenlane, Refero, concorrentes e imagens) antes de desenhar qualquer tela ou fluxo novo. |
 | `retro` | Retro de uma feature do `/dev`, só quando chamada. |
 | `master-review` | Swarm de code review pós-código. Modos full, `--lean` e `--curto`, roast opcional. |
 | `code-guard` | A master-review como diretriz de escrita, usada durante a implementação. Aprende com erros repetidos. |

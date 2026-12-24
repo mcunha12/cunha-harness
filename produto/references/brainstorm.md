@@ -59,23 +59,36 @@ Loop por tela:
 7. Ao voltar para o texto, grave `waiting.html` com `<p class="subtitle">Continuando no terminal...</p>`.
 8. No fim da Fase 2: `bash <skill>/scripts/companion/stop-server.sh <pasta que contém o state_dir>`.
 
+### Mockup no contexto da nimbe
+
+Vale quando a iniciativa toca um app do monorepo da nimbe, na Fase 2 e na Fase 4 (Marcelo, 24/12/2026). O mockup é 1:1 com o código que iria para o repo.
+
+1. Primeiro, veja como o app monta a tela hoje: shell, menu, rodapé, rota, CSS, padrões reais do design system e componentes da tela vigente.
+2. Monte o mockup com a UI real, os componentes reais (`@nimbe/ui`), os padrões reais do design system, o CSS do app e o menu e o rodapé que já existem. HTML solto que imita o visual é recusado.
+3. Trabalhe numa cópia do app em `<workspace>/app/`, com o `node_modules` do repo por link. O repo não muda.
+4. Empacote a cópia sem mudanças e compare com a tela vigente. Aplique a proposta depois que as duas baterem.
+5. Publique no companion o app empacotado, em iframe no tamanho real do dispositivo.
+6. Na Fase 4, o Artifact segue os componentes, padrões, medidas e textos reais desse mockup e do design system (`@nimbe/ui`).
+
 ### Propostas de UI com Impeccable
 
-Toda opção de UI passa pelo Impeccable antes de ir ao navegador (usuário, 18/12/2026). A CLI é `~/.claude/skills/impeccable/scripts/impeccable`.
+Toda opção de UI passa por referências reais, princípios de corte (`references/principios-ui.md`) e Impeccable antes de ir ao navegador (usuário, 18/12/2026). A CLI é `~/.claude/skills/impeccable/scripts/impeccable`.
 
-1. Uma opção por solução diferente, sem teto de quantidade. Duas opções em que uma é a outra mais evoluída viram uma só: mostre a mais evoluída. Cada opção aparece no dispositivo prioritário, nas orientações que o produto comporta, lado a lado (`class="split"`).
-2. Carregue a skill `impeccable`. Rode `impeccable context --target <rota ou arquivo>` uma vez por tela, com o cwd no repo clonado na Fase 1. Sem repo, rode sem `--target`.
-3. Monte o brief da tela pelo `~/.claude/skills/impeccable/reference/shape.md`: 3 a 5 itens (job, modo da tela, estados, hierarquia, o que não muda). As perguntas do `shape` entram no lote de perguntas, sem rodada própria.
-4. Escreva as 5 linhas de direção (`~/.claude/skills/dev/references/unslop.md`):
+1. **Referências antes de desenhar (obrigatório para toda tela ou fluxo novo)**: rode a skill `referencias-ui` (`python3 ~/.claude/skills/referencias-ui/scripts/buscar_referencias.py "<tela ou fluxo>" --plataforma mobile|web|ambos --apps "<apps grandes>" --out <workspace>/referencias`). Abra as imagens baixadas com `Read`, preencha a análise em `<workspace>/referencias/referencias-ui.md` e use as decisões de "O que adotar" nas propostas.
+2. Uma opção por solução diferente, sem teto de quantidade. Duas opções em que uma é a outra mais evoluída viram uma só: mostre a mais evoluída. Cada opção aparece no dispositivo prioritário, nas orientações que o produto comporta, lado a lado (`class="split"`).
+3. Carregue a skill `impeccable`. Rode `impeccable context --target <rota ou arquivo>` uma vez por tela, com o cwd no repo clonado na Fase 1. Sem repo, rode sem `--target`.
+4. Monte o brief da tela pelo `~/.claude/skills/impeccable/reference/shape.md`: 3 a 5 itens (job, modo da tela, estados, hierarquia, o que não muda). As perguntas do `shape` entram no lote de perguntas, sem rodada própria.
+5. Escreva as 5 linhas de direção (`~/.claude/skills/dev/references/unslop.md`):
    - Produto: o que faz e para quem, em 1 frase.
    - Caráter: 2 a 3 palavras concretas. Proibido "clean", "moderno", "elegante", "minimalista", "premium".
    - Mundo: o lugar ou material de onde o produto vem. Define o tom dos neutros, o acento e o visual.
    - Momentos: os 1 ou 2 pontos onde a tela ganha cor e detalhe.
    - Assinatura: 1 detalhe que só esse produto teria, usado sempre igual.
    Produto com marca real mantém a marca e monta a direção em volta dela. A direção vale para a iniciativa inteira: escreva uma vez e grave no `estado.md`.
-5. Leia `~/.claude/skills/impeccable/reference/craft-floor.md` antes do mockup. Só tokens e componentes do design system de hoje, levantados na Fase 1. Conteúdo real do domínio, sem lorem ipsum.
-6. Rode `impeccable detect <arquivo do mockup>` até zerar os achados. Achado que é decisão do design system fica, com o motivo em 1 linha.
-7. A opção escolhida, o brief da tela e a direção entram no épico §7 e no brief da Fase 4.
+6. Leia `references/principios-ui.md` e `~/.claude/skills/impeccable/reference/craft-floor.md` antes do mockup. Só tokens e componentes do design system de hoje, levantados na Fase 1. Conteúdo real do domínio, sem lorem ipsum. Toda imagem/capa/mídia reserva espaço antes de carregar (`width`/`height` ou `aspect-ratio` fixo + placeholder).
+7. **Roast subtrativo antes do navegador (2 passadas)**: antes de abrir o mockup no companion, faça 2 passadas de corte nele — delete textos inúteis (se o texto explica o campo ou a tela, conserte a hierarquia e apague o texto), troque copy vaga por plain copy ("dê nome aos bois", contexto zero), remova todo badge que não seja exceção real e corte caixas/divisórias redundantes.
+8. Rode `impeccable detect <arquivo do mockup>` até zerar os achados. Achado que é decisão do design system fica, com o motivo em 1 linha.
+9. A opção escolhida, o brief da tela, as decisões de `referencias-ui.md` e a direção entram no épico §7 e no brief da Fase 4.
 
 ## 5. Tamanho
 

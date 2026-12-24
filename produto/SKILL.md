@@ -46,6 +46,7 @@ Uma pasta por iniciativa, fora dos repos: `~/.claude/produto/<slug>/`.
 | `epico.md` | o épico (cópia local do card) |
 | `ui-real.md` | UI de hoje, coletada do código |
 | `brief.md` | brief comum dos agentes de UI |
+| `referencias/` | referências de UI coletadas (`referencias-ui.md` e `img/`) |
 | `canvas/` | `fluxos.json` e `project/` (fonte do Artifact) |
 | `qa/` | runtime, pasta servida e screenshots por rodada |
 | `.superpowers/brainstorm/` | mockups do companion |
@@ -84,6 +85,7 @@ url, screen_dir, state_dir
 8. Print do usuário: copie para `prints/` no mesmo turno e grave 1 linha em `prints.md`.
 9. Horário vindo de ferramenta (comentário do Artifact, Notion, git) está em UTC. Converta para o fuso local antes de gravar data. Exemplo: 01:36 UTC de 18/11 é 22:36 de 17/11 em Brasília.
 10. Servidor de pasta e túnel só pelo `<skill>/scripts/servir.py`. Ele registra o processo e fecha sozinho: servidor em 4 h, túnel em 1 h. Venceu com o trabalho em curso: rode o mesmo comando de novo. Nunca rode `python -m http.server` nem `cloudflared` direto. Com os hooks do README no `settings.json`, a sessão abre com a faxina e o Bash recusa `http.server` e `cloudflared --url` soltos.
+11. Iniciativa em app da nimbe: todo mockup e toda tela usam a UI real, os componentes reais (`@nimbe/ui`), os padrões reais do design system, o CSS do app e o menu e o rodapé que já existem. Primeiro, veja como o app monta a tela hoje. Passos em `references/brainstorm.md` §4, "Mockup no contexto da nimbe".
 
 ## 4. Fases
 
@@ -165,8 +167,14 @@ Roda logo depois da última rodada de QA, sem esperar aprovação do usuário. I
 | "Fechei o servidor, posso gravar `entregue`" | Quem grava é o `servir.py entregar`, depois de conferir os processos. |
 | "A data do comentário é a data da decisão" | O horário da ferramenta é UTC. Converta antes de gravar. |
 | "Apliquei os comentários; as threads se resolvem sozinhas" | Responda e resolva cada thread enviada ao Claude. Liste as abertas na entrega. |
+| "Desenho a tela direto sem olhar referências" | Rode `/referencias-ui` antes de propor qualquer tela ou fluxo novo. |
+| "Coloco um subtítulo/helper explicando como usar a tela" | Texto explicativo é sintoma de hierarquia fraca. Conserte o desenho e delete o texto (`references/principios-ui.md`). |
+| "Coloco badge de 'Ativo' / 'Normal' em cada linha" | Badge é só para exceções. Dado normal vai em texto simples. |
+| "Uma rodada de roast já basta" | O roast roda em pelo menos 2 passadas por lote para deletar lixo acumulado. |
 
 ## 6. Modelos
+
+A seção "Model routing" do `~/.claude/CLAUDE.md` vale sobre esta tabela e sobre todo modelo citado nesta skill. A tabela daqui vale só para o trabalho que aquela seção não cobre.
 
 | Trabalho | Agente |
 |---|---|
@@ -174,6 +182,7 @@ Roda logo depois da última rodada de QA, sem esperar aprovação do usuário. I
 | Mapa dos repos, UI real | `haiku`, `medium` |
 | Builder check | `opus`, `medium` |
 | Agentes de UI, QA e correção (Fase 4) | `opus`, `medium` (usuário, 18/12/2026) |
+| Roast subtrativo de UI (Fase 4) | `opus`, `medium` |
 | Escalar UI depois de 1 falha | `opus`, `high` |
 
 ## 7. Várias iniciativas em paralelo
