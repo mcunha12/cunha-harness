@@ -21,7 +21,7 @@ O entregável é documentação de produto pronta para o dev, em quatro peças: 
 | `python3` | canvas e QA | a Fase 4 para |
 | `node` | companion da Fase 2 | mockups saem em texto |
 | Playwright para Python (`pip install playwright`, depois `playwright install chromium`) | screenshots e medidas da QA | QA sem screenshot; o limite entra na entrega |
-| `portless` (Node 24, `npm i -g portless`) | servidor da QA em `http://produto-qa.localhost` | servidor com `PORTLESS=0` na porta 8766 |
+| `portless` (Node 24, `npm i -g portless`) | servidor da QA em `http://produto-qa-<slug>.localhost` | `servir.py` devolve a URL com porta |
 | Claude in Chrome | olhar uma tela ao vivo | só os PNGs da QA |
 | Notion MCP | ler e publicar o card | entrada pelo pedido; o épico fica só no `epico.md` |
 | `cloudflared` | mockups fora do PC | opcional |
@@ -83,6 +83,7 @@ url, screen_dir, state_dir
 7. Só a sessão principal dispara agentes. Todo `Agent` leva `model` e `effort` da tabela da seção 6.
 8. Print do usuário: copie para `prints/` no mesmo turno e grave 1 linha em `prints.md`.
 9. Horário vindo de ferramenta (comentário do Artifact, Notion, git) está em UTC. Converta para o fuso local antes de gravar data. Exemplo: 01:36 UTC de 18/11 é 22:36 de 17/11 em Brasília.
+10. Servidor de pasta e túnel só pelo `<skill>/scripts/servir.py`. Ele registra o processo e fecha sozinho: servidor em 4 h, túnel em 1 h. Venceu com o trabalho em curso: rode o mesmo comando de novo. Nunca rode `python -m http.server` nem `cloudflared` direto. Os hooks do README fazem a faxina ao abrir a sessão e recusam `http.server` e `cloudflared --url` soltos.
 
 ## 4. Fases
 
@@ -132,9 +133,9 @@ Roda logo depois da última rodada de QA, sem esperar aprovação do usuário. I
 ### Fase 6 — Entrega
 
 1. Mensagem final: link do card e do Artifact; o que cada um tem, com números (US, RN, fluxos, pranchas); as decisões minhas para o usuário conferir; limites conhecidos, 1 linha cada.
-2. Feche o que ainda estiver aberto: companion (`stop-server.sh`), túnel, servidor da QA.
+2. Feche o que ainda estiver aberto: `python3 <skill>/scripts/servir.py parar <slug>` (servidor e túnel) e o companion (`stop-server.sh`).
 3. Memória do projeto: 1 arquivo da iniciativa com decisões, links e o caminho do workspace, mais a linha no `MEMORY.md`.
-4. `estado.md`: `Fase: entregue`.
+4. `python3 <skill>/scripts/servir.py entregar <workspace>`. O comando confere que nada da iniciativa está no ar e grava `Fase: entregue` no `estado.md`. Saiu com erro: feche o que ele listou e rode de novo. Nunca grave essa linha à mão.
 
 ### Lote pós-entrega (pedido de mudança ou comentários no Artifact)
 
@@ -144,7 +145,7 @@ Roda logo depois da última rodada de QA, sem esperar aprovação do usuário. I
 4. Aplique no `epico.md`, no card e no Artifact, nessa ordem. Mudança numa RN: confira também as US que citam a RN e as pranchas dos estados que ela muda. Mudança que toca tela é um lote de QA (`references/telas.md` §7), com até 2 rodadas.
 5. Fase 5 do lote: Canvas válido, Fluxos = páginas, Um nome por conceito, Notion = local, e Estados cobertos das telas mudadas.
 6. Depois do publish, feche cada thread enviada ao Claude: responda em 1 ou 2 frases o que mudou e onde (F#, RN), depois resolva. Thread não enviada fica aberta e entra na mensagem final.
-7. Mensagem final como Fase 6, passo 1, mais a tabela de threads (aplicada, respondida, aberta). Feche o que estiver aberto (Fase 6, passo 2). `estado.md`: `Fase: entregue`.
+7. Mensagem final como Fase 6, passo 1, mais a tabela de threads (aplicada, respondida, aberta). Feche o que estiver aberto e grave a fase com `servir.py entregar` (Fase 6, passos 2 e 4).
 
 ## 5. Sinais de erro
 
@@ -161,6 +162,7 @@ Roda logo depois da última rodada de QA, sem esperar aprovação do usuário. I
 | "Ele disse 'ficou ótimo', então acabou" | Elogio no meio da Fase 4 não encerra a QA. Termine a rodada, rode a Fase 5 e entregue. |
 | "Uso o card que li antes" | Releia imediatamente antes de cada write. |
 | "Iniciais e nomes eu ajusto tela a tela" | Os dados fictícios moram numa tabela do brief. Corrija lá e nos componentes. |
+| "Fechei o servidor, posso gravar `entregue`" | Quem grava é o `servir.py entregar`, depois de conferir os processos. |
 | "A data do comentário é a data da decisão" | O horário da ferramenta é UTC. Converta antes de gravar. |
 | "Apliquei os comentários; as threads se resolvem sozinhas" | Responda e resolva cada thread enviada ao Claude. Liste as abertas na entrega. |
 
