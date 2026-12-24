@@ -35,11 +35,28 @@ Flags: `--sem-deps` pula as 3. `--sem-impeccable` pula só o Impeccable. Para at
 | `review-*` | Especialistas da master-review, um tema cada. |
 | `test-audit` | Spec e testes antes do código; gate de conferência antes do MR. |
 
+## Hooks da /produto no Claude Code
+
+O `produto/scripts/servir.py` abre servidor de pasta e túnel com prazo (4 h e 1 h). Dois hooks em `~/.claude/settings.json` cobrem o que escapa dele. O `install.sh` não escreve no `settings.json`: some estes itens aos que já existem.
+
+```json
+{
+  "hooks": {
+    "SessionStart": [{ "hooks": [{ "type": "command", "command": "python3 \"$HOME/.claude/skills/produto/scripts/servir.py\" faxina", "timeout": 30 }] }],
+    "PreToolUse": [{ "matcher": "Bash", "hooks": [{ "type": "command", "command": "python3 \"$HOME/.claude/skills/produto/scripts/servir.py\" trava", "timeout": 5 }] }]
+  }
+}
+```
+
+- `faxina`: fecha servidor e túnel registrados que venceram. Sobre os sem registro, só avisa.
+- `trava`: recusa `python -m http.server` e `cloudflared --url` no Bash do Claude.
+
 ## Dados fora do repo
 
 - `~/.claude/overlays/`: regras de empresa, `overlays.json` (qual overlay vale para qual remote) e `forbidden-terms.txt`.
 - `~/.claude/code-guard/`: ledger de achados e regras aprendidas.
 - `~/.claude/dev/`: estado das features.
+- `~/.local/state/produto-servir/`: servidores e túneis abertos pela `/produto`.
 
 ## Regra do repo
 
