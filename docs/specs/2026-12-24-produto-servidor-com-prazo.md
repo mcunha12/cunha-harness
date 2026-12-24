@@ -23,14 +23,17 @@ Três causas: o fechamento dependia da memória do agente, nada registrava proce
 
 Prazo: 4 h para o servidor, 1 h para o túnel. `--horas` só reduz.
 
-A conferência olha quatro fontes: o registro, o companion, processo que escuta porta com pasta de trabalho dentro do workspace, e túnel que aponta para uma dessas portas.
+A conferência olha quatro fontes: o registro, o companion, processo que escuta porta e tem o workspace como pasta de trabalho ou no comando, e túnel que aponta para uma dessas portas.
 
 ## Falhas e resposta
 
 | Falha | Resposta |
 |---|---|
-| O túnel ignora o pedido de encerramento | Encerramento forçado depois de 5 s |
-| O vigia morre e o túnel sobra | `parar` e `faxina` fecham o túnel pelo registro |
+| O túnel ignora o pedido de encerramento | Encerramento forçado depois de 5 s; 8 s quando o vigia já morreu |
+| O vigia morre e o túnel sobra | Um segundo processo, a sentinela, nota em até 2 s e fecha o túnel |
+| O vigia trava e passa do prazo | A `faxina` encerra à força |
+| A pasta pedida é a home, uma pasta acima dela ou não existe | Recusa; nada sobe |
+| O endereço pedido é uma pasta sem `index.html` | 404, sem lista de arquivos |
 | O sistema reusa o PID do registro | O processo só é encerrado se a linha de comando traz o id do registro |
 | O túnel não devolve URL em 40 s | Nada fica no ar; sai com 1 e o motivo |
 | `lsof` ou `ps` falha | A conferência sai com 1: sem prova, não há entrega |
@@ -40,4 +43,5 @@ A conferência olha quatro fontes: o registro, o companion, processo que escuta 
 ## Limites
 
 - O Gemini tem o script e a conferência. A faxina e a trava automáticas são hooks do Claude Code.
+- O `tunel` publica qualquer porta local que o agente passar. O script não confere de quem é a porta.
 - A URL do túnel continua sem senha durante a 1 h de prazo.

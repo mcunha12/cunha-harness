@@ -83,7 +83,7 @@ url, screen_dir, state_dir
 7. Só a sessão principal dispara agentes. Todo `Agent` leva `model` e `effort` da tabela da seção 6.
 8. Print do usuário: copie para `prints/` no mesmo turno e grave 1 linha em `prints.md`.
 9. Horário vindo de ferramenta (comentário do Artifact, Notion, git) está em UTC. Converta para o fuso local antes de gravar data. Exemplo: 01:36 UTC de 18/11 é 22:36 de 17/11 em Brasília.
-10. Servidor de pasta e túnel só pelo `<skill>/scripts/servir.py`. Ele registra o processo e fecha sozinho: servidor em 4 h, túnel em 1 h. Venceu com o trabalho em curso: rode o mesmo comando de novo. Nunca rode `python -m http.server` nem `cloudflared` direto. Os hooks do README fazem a faxina ao abrir a sessão e recusam `http.server` e `cloudflared --url` soltos.
+10. Servidor de pasta e túnel só pelo `<skill>/scripts/servir.py`. Ele registra o processo e fecha sozinho: servidor em 4 h, túnel em 1 h. Venceu com o trabalho em curso: rode o mesmo comando de novo. Nunca rode `python -m http.server` nem `cloudflared` direto. Com os hooks do README no `settings.json`, a sessão abre com a faxina e o Bash recusa `http.server` e `cloudflared --url` soltos.
 
 ## 4. Fases
 

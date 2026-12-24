@@ -23,7 +23,7 @@ HORAS_SERVIDOR, HORAS_TUNEL = 4.0, 1.0
 ESPERA_TUNEL = 40
 URL_TUNEL = re.compile(r"https://(?!api\.)[a-z0-9-]+\.trycloudflare\.com")
 URL_LOCAL = re.compile(r"^http://(?:127\.0\.0\.1|localhost):(\d+)/?$")
-PREFIXOS = {"nohup", "env", "sudo", "exec", "time", "command", "caffeinate", "setsid", "then", "do", "else", "!", "{"}
+PREFIXOS = {"nohup", "env", "sudo", "exec", "time", "command", "caffeinate", "setsid", "then", "do", "else", "!", "{", "uv", "poetry", "run", "timeout"}
 SHELLS = {"bash", "sh", "zsh"}
 
 
@@ -35,6 +35,9 @@ class Pagina(http.server.SimpleHTTPRequestHandler):
     def end_headers(self):
         self.send_header("Cache-Control", "no-store")
         super().end_headers()
+
+    def list_directory(self, path):
+        self.send_error(404)
 
     def log_message(self, *args):
         pass
@@ -153,6 +156,23 @@ def fechar_tunel(processo):
             processo.wait()
 
 
+def destacar(*args, cwd=None):
+    return subprocess.Popen([sys.executable, EU, *args], cwd=cwd or REGISTRO, start_new_session=True,
+                            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+# Fecha o túnel quando o vigia morre sem passar pelo próprio encerramento.
+def sentinela(id_):
+    while True:
+        item = ler(id_)
+        if not item or not item.get("pid_tunel"):
+            return
+        if item["pid"] not in pids_do_item(item):
+            encerrar(item)
+            return
+        time.sleep(2)
+
+
 def vigiar(id_):
     fim = threading.Event()
     for s in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
@@ -170,6 +190,7 @@ def vigiar(id_):
             tunel, log = abrir_tunel(item)
             item["pid_tunel"] = tunel.pid
             gravar(item)
+            destacar("_sentinela", id_)
             limite = time.time() + ESPERA_TUNEL
             while not item["url_publica"] and not fim.is_set():
                 with open(log, errors="replace") as f:
@@ -222,8 +243,7 @@ def abrir(projeto, pasta, alvo, horas, com_tunel, nome=None):
             "pid": None, "pid_tunel": None, "nome": nome, "inicio": agora, "expira": agora + horas * 3600,
             "expira_tunel": agora + min(horas, HORAS_TUNEL) * 3600 if com_tunel else None}
     gravar(item)
-    vigia = subprocess.Popen([sys.executable, EU, "_vigiar", item["id"]], cwd=pasta or REGISTRO, start_new_session=True,
-                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    vigia = destacar("_vigiar", item["id"], cwd=pasta)
     limite = time.time() + ESPERA_TUNEL + GRACA + 5
     while True:
         atual = ler(item["id"])
@@ -244,7 +264,7 @@ def abrir(projeto, pasta, alvo, horas, com_tunel, nome=None):
     return atual
 
 
-def escutas_em(workspace):
+def escutas_em(workspace, tabela):
     def lsof(*args):
         r = subprocess.run(["lsof", "-nP", *args], capture_output=True, text=True, errors="replace")
         if r.returncode not in (0, 1) or (not r.stdout and r.stderr.strip()):
@@ -257,7 +277,8 @@ def escutas_em(workspace):
             pid = int(linha[1:])
         elif linha[0] == "n":
             portas.setdefault(pid, set()).add(linha.rsplit(":", 1)[1])
-    dentro = {}
+    cita = re.compile(re.escape(workspace) + r"(?=[/\s]|$)")
+    dentro = {pid: abertas for pid, abertas in portas.items() if cita.search(tabela.get(pid, ("", ""))[1])}
     for linha in lsof("-a", "-d", "cwd", "-p", ",".join(map(str, portas)), "-Fpn") if portas else []:
         if linha[0] == "p":
             pid = int(linha[1:])
@@ -297,7 +318,7 @@ def pendencias(workspace):
         vistos.add(pid)
         portas |= {str(p) for p in portas_do_companion(sessao)}
         faltas.append(f"companion (pid {pid}): stop-server.sh {sessao}")
-    for pid, abertas in escutas_em(workspace).items():
+    for pid, abertas in escutas_em(workspace, tabela).items():
         portas |= abertas
         if pid not in vistos:
             vistos.add(pid)
@@ -385,7 +406,7 @@ def comandos(texto):
 
 def abre_solto(texto):
     for partes in comandos(texto):
-        while partes and (partes[0] in PREFIXOS or partes[0].startswith("-") or re.match(r"^\w+=", partes[0])):
+        while partes and (partes[0] in PREFIXOS or partes[0].startswith("-") or re.match(r"^(\w+=|[\d.]+[smh]?$)", partes[0])):
             partes = partes[1:]
         if not partes:
             continue
@@ -396,7 +417,7 @@ def abre_solto(texto):
             for i, a in enumerate(args):
                 if a == "-mhttp.server" or (a == "-m" and args[i + 1:i + 2] == ["http.server"]):
                     return True
-                if a == "-m" or a == "-c" or not a.startswith("-"):
+                if a in ("-m", "-c") or not (a.startswith("-") or args[i - 1] in ("-W", "-X")):
                     break
         if programa == "cloudflared" and any(a == "--url" or a.startswith("--url=") for a in args):
             return True
@@ -442,15 +463,20 @@ def main():
         sub.add_parser(nome).add_argument("workspace")
     for nome in ("listar", "faxina", "trava"):
         sub.add_parser(nome)
-    sub.add_parser("_vigiar").add_argument("id")
+    for nome in ("_vigiar", "_sentinela"):
+        sub.add_parser(nome).add_argument("id")
     a = ap.parse_args()
 
     if a.acao == "_vigiar":
         vigiar(a.id)
+    elif a.acao == "_sentinela":
+        sentinela(a.id)
     elif a.acao == "subir":
         pasta = os.path.realpath(a.pasta)
         if not os.path.isdir(pasta):
             raise Falha(f"pasta não existe: {pasta}")
+        if os.path.commonpath([pasta, os.path.realpath(os.path.expanduser("~"))]) == pasta:
+            raise Falha("a home e as pastas acima dela não podem ser servidas; passe a pasta da iniciativa")
         print(json.dumps(publico(abrir(a.projeto, pasta, None, a.horas, a.tunel, a.nome)), ensure_ascii=False))
     elif a.acao == "tunel":
         if not URL_LOCAL.match(a.url):
