@@ -6,6 +6,7 @@ import glob
 import http.server
 import json
 import os
+import pathlib
 import re
 import shlex
 import shutil
@@ -72,7 +73,10 @@ def itens():
 
 def esquecer(id_):
     for p in glob.glob(os.path.join(REGISTRO, id_ + ".*")):
-        os.unlink(p)
+        try:
+            os.unlink(p)
+        except FileNotFoundError:
+            pass
 
 
 # --- processos
@@ -475,7 +479,8 @@ def main():
         pasta = os.path.realpath(a.pasta)
         if not os.path.isdir(pasta):
             raise Falha(f"pasta não existe: {pasta}")
-        if os.path.commonpath([pasta, os.path.realpath(os.path.expanduser("~"))]) == pasta:
+        casa = pathlib.Path.home().resolve()
+        if any(os.path.samefile(pasta, p) for p in (casa, *casa.parents)):
             raise Falha("a home e as pastas acima dela não podem ser servidas; passe a pasta da iniciativa")
         print(json.dumps(publico(abrir(a.projeto, pasta, None, a.horas, a.tunel, a.nome)), ensure_ascii=False))
     elif a.acao == "tunel":
