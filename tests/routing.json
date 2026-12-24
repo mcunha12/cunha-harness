@@ -20,5 +20,6 @@
  "review-modularidade": ["isso respeita as camadas? ciclo de import", "revisa as fronteiras e o acoplamento entre módulos"],
  "review-arquitetura": ["isso segue o padrão do repo? escala?", "revisa a arquitetura: escalabilidade e dependência nova"],
  "review-roast": ["roast esse PR, critica sem dó", "revisor externo muito crítico nesse diff"],
- "review-ux": ["essa tela está fácil? usabilidade", "revisa a UX desse PR no iPhone SE"]
+ "review-ux": ["essa tela está fácil? usabilidade", "revisa a UX desse PR no iPhone SE"],
+ "referencias-ui": ["busca referências de UI de apps grandes no Mobbin antes de desenhar essa tela", "/referencias-ui onboarding mobile"]
 }

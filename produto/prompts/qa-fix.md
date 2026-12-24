@@ -12,9 +12,11 @@ Abra com a ferramenta Read, um por um, todos estes PNGs: [F<x>-*.png dos fluxos 
 
 Você é dono destes arquivos, e só destes: [lista], em [ROOT]/project/. Outros agentes corrigem os outros arquivos ao mesmo tempo; não toque neles.
 
-Medidas da rodada: [WORKSPACE]/qa/r[n]/medidas.json. Por prancha e passo: texto cortado, fonte menor que 11px, alvo menor que 44px no celular e contraste abaixo do mínimo, com o texto do elemento. Corrija primeiro as medidas dos passos que usam seus componentes. A medida vale mais que o PNG: um rótulo cortado parece certo na imagem. Medida que é decisão do brief (corte com reticências do cenário de stress, rolagem horizontal) fica, com o motivo na resposta.
+Medidas da rodada: [WORKSPACE]/qa/r[n]/medidas.json. Por prancha e passo: texto cortado, fonte menor que 11px, alvo menor que 44px no celular, contraste abaixo do mínimo e imagem sem espaço reservado (`imagem_sem_reserva`), com o texto do elemento. Corrija primeiro as medidas dos passos que usam seus componentes. A medida vale mais que o PNG: um rótulo cortado parece certo na imagem. Medida que é decisão do brief (corte com reticências do cenário de stress, rolagem horizontal) fica, com o motivo na resposta.
 
 Achados do Impeccable: [WORKSPACE]/qa/r[n]/impeccable.txt, por componente. Corrija os dos seus componentes. Achado que é decisão do design system ou do brief fica, com o motivo na resposta.
+
+Roast subtrativo da rodada: [WORKSPACE]/qa/r[n]/roast.md. Aplique todos os cortes e simplificações dos seus arquivos (deletar texto inútil, reescrever copy vaga para contexto zero, remover badges que não são exceção, reservar espaço de imagens). Item do roast que contraria regra explícita de negócio do épico fica, com o motivo em 1 linha na resposta.
 
 O que procurar em cada prancha (tamanhos na seção de viewports do brief):
 - O elemento que o estado demonstra (erro, banner, linha nova, snackbar, motivo de bloqueio) visível dentro da tela.
