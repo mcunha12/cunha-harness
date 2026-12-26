@@ -13,6 +13,7 @@ Roda quando a feature começa: `devstate.py phase <dir> planning`. Nunca roda an
    - `depends_on` cita só tasks anteriores na lista;
    - toda task com `has_ui` tem `tasks/<id>/steps.json`;
    - se a seção 6 ("Dado e medição") da `spec.md` lista eventos de analytics, existe task cobrindo a instrumentação deles com critérios de aceite verificáveis (sem PII e sem disparo duplicado, validados no gate pelo `review-observabilidade`);
+   - se alguma task integra SDK ou API de terceiros com comportamento não comprovado no repo, o plano prevê um learning test mínimo na fronteira antes de implementar a integração completa;
    - plano da trilha curta sem task de risco 4 ou 5. Com uma, refaça o plano em `opus` `high` e grave a decisão.
 
    Erro: devolva ao mesmo agente (SendMessage) com a lista do que corrigir.
