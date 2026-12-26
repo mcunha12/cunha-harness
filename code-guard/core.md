@@ -65,3 +65,8 @@ Vale para todo código. Cada regra evita um BLOCKER ou MAJOR do especialista de 
 - [ESC] Entregue só o que o pedido cobre. Feature, opção, endpoint, campo ou refactor fora dele vai para outro MR. — origem: review-escopo/fora-do-pedido
 - [ESC] Sem interface, factory, generic, flag ou config para um único caso. Extraia quando o segundo caso real chegar. — origem: review-escopo/yagni
 - [MOD] Mudança local não altera comportamento global (estilo global, config compartilhada, util usado em todo o app) sem pedido explícito. — origem: review-modularidade/escopo
+
+## Testes
+
+- [TST] Padrão é 0 testes; escreva no máximo 0 a 5 testes de alto sinal (dinheiro/authZ/dado irreversível, fronteira real sem mock, lógica pura em edge case, ou repro/learning test). — origem: test-audit/orcamento
+- [TST] Nunca escreva teste tautológico, change-detector, redundante com TS/schema, UI-wiring trivial ou mock-heavy. — origem: test-audit/baixo-sinal

@@ -7,3 +7,4 @@
 - [CTR] Valor novo de enum em response só entra com consumidores que têm ramo default. — origem: review-contratos/enum
 - [CTR] Erro usa status HTTP de erro, nunca 200 com corpo de erro. — origem: review-contratos/consistencia
 - [CTR] Mudança de props host→remote define a ordem de deploy (remote compatível primeiro). — origem: review-contratos/ordem-de-deploy
+- [CTR] Integração com SDK ou API de terceiros de comportamento duvidoso começa por um learning test mínimo na fronteira antes de codar a integração inteira. — origem: review-contratos/learning-test

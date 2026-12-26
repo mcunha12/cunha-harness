@@ -15,6 +15,7 @@ A sessão principal é o orquestrador. Ela guarda o estado, dispara os agentes e
 | Comando | Efeito |
 |---|---|
 | `/dev <pedido>` | Fase 1 para todas as features do pedido, depois a primeira feature. |
+| `/dev --fast <pedido>` | Fast-track para mudança trivial (≤3 arquivos, 1 repo, sem risco 4–5). Ver `references/fast-track.md`. |
 | `/dev` | Lista as features em `~/.claude/dev/features/`: fase, repos, último checkpoint. |
 | `/dev queue` | Lista a fila em Markdown (`~/.claude/dev/queue/`) de prompts aguardando recurso. |
 | `/dev stop` | Para a feature ativa com segurança. Ver `references/pause-resume.md`. |
@@ -35,7 +36,7 @@ A retro saiu do /dev (09/11/2026). O Marcelo chama a skill `/retro <feature>` qu
 9. O orquestrador manda no andamento. A feature na fila começa sozinha quando a que ela espera fecha. Decisão de como fazer vai ao Marcelo em 1 linha, sem pedir confirmação. Pergunta só o que muda o quê (escopo, regra de negócio, dado).
 10. Roteamento no mesmo chat (`references/multi-topic-queue.md`): sugestões e adições no **mesmo tema X** ficam no mesmo worker/feature ativa (até 3 tasks em paralelo, ou mais quando `recurso.py` libera). Assunto novo **Y** no mesmo chat vai para um **worker isolado** (se `recurso.py worker` liberar) ou para a **fila em `.md`** (`scripts/devqueue.py`), disparando sozinho assim que liberar recurso. Agente que só lê ou escreve fora do repo não conta no teto.
 11. Uma review só: o gate final, depois das tasks e dos testes finais.
-12. Testes só no fim da feature, com veredito "Behavior" na tabela da /test-audit. No /dev, esta regra substitui o Mode A da /test-audit e o item da code-guard que pede testes antes do código.
+12. Testes só no fim da feature, seguindo a política agressiva da `/test-audit` (padrão 0 testes; orçamento de 0 a 5 testes de alto sinal com veredito "Behavior"). No /dev, esta regra substitui o item da code-guard que pede testes antes do código.
 13. Impeccable: repo com `PRODUCT.md` ou `DESIGN.md` na raiz tem setup. Com setup, plano, task de UI e gate usam os recursos dele (`references/impeccable.md`). Sem setup, o /dev segue sem ele e avisa o Marcelo em 1 linha que `/impeccable init` cria o setup. O /dev nunca roda o `init`. Exceção: toda proposta de UI do brainstorm passa pelo Impeccable, com ou sem setup.
 14. Brainstorm: todo `/dev <pedido>` passa pelo `references/brainstorm.md` na Fase 1 (cópia adaptada da `superpowers:brainstorming`; não carregue a skill da superpowers) para fechar regras de negócio, pontas soltas e propostas de UI. Nenhuma feature entra na Fase 2 sem a `spec.md` aprovada pelo Marcelo.
 15. Toda pendência vira issue no GitHub ou GitLab, citada na seção `## Pendências` do MR. Nenhuma pendência fica só em relatório ou conversa.
@@ -94,7 +95,11 @@ Teto de tokens: `budget_tokens` do `plan.json`, padrão 6.800.000 (p90 de 61 fea
 | `references/state-layout.md` | pastas e schemas de `plan.json` e `state.json` |
 | `references/pause-resume.md` | `/dev stop` e `/dev resume` |
 | `references/multi-topic-queue.md` | roteamento tema X vs. tema Y no mesmo chat e fila em `.md` sem recurso |
+| `references/fast-track.md` | modo `/dev --fast` (trilha enxuta ≤3 arquivos com promoção automática) |
 | `scripts/devqueue.py` | fila persistente em Markdown (`~/.claude/dev/queue/*.md`) com disparo automático ao liberar recurso |
+| `scripts/discover_commands.py` | catálogo estático de comandos (`test`, `lint`, `typecheck`, `build`) em 0 tokens |
+| `scripts/worktree_collisions.py` | detecção estática de colisões de porta/container entre worktrees paralelas em 0 tokens |
+| `scripts/gate_contract.py` | valida o bloco estruturado `gate-result` e barra falso-positivo com checks `not_run` |
 | `prompts/plan-feature.md` | plano da feature inteira |
 | `prompts/task.md` | implementação de uma task |
 | `prompts/final-tests.md` | testes finais de um repo |

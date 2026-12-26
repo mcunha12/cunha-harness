@@ -1,75 +1,73 @@
 ---
 name: test-audit
-description: Use BEFORE implementing any change that alters behavior (feature, bugfix, behavior-affecting refactor) in any repository, to write the spec and the integration/E2E tests first with anonymized real data. Also use when writing or reviewing tests, before pushing a branch or opening, updating, or merging any MR/PR (conference gate), and when asked to audit or clean up a test suite. Em português: "escreve a spec e os testes antes de implementar", "testes de integração/E2E primeiro", "conference gate antes do MR", "audita a suíte de testes", "esse teste é tautológico?".
+description: Política agressiva de testes para desenvolvimento 100% agêntico. Poucos testes, apenas de alto sinal; padrão é NÃO escrever teste salvo risco real que compilador/linter/review não pegam. Use ao decidir se uma mudança precisa de teste (Mode A), no conference gate antes de MR/PR (Mode B) e para podar suítes inchadas (Mode C). Em português: "audita a suíte de testes", "precisa de teste?", "conference gate antes do MR", "esse teste vale a pena?".
 ---
 
-# Test Audit
+# Test Audit (100% Agentic)
 
-Errors are prevented before the code exists. The spec and the tests come first. The code comes last and exists to make them pass. A test earns its place by catching a behavior break a user would notice.
+Código é barato e reescrito por agentes o tempo todo. **Cada teste é imposto permanente**: custa tokens de leitura, tempo de CI e falso-positivo em refactors.
 
-When `superpowers:test-driven-development` conflicts with this skill, this skill wins: the red-green cycle runs on integration and E2E tests, not on unit tests.
+**Padrão = ZERO testes.** Um teste só entra (ou sobrevive) se impedir um bug caro que TypeScript/tipos, linter, schema e code review não pegam sozinhos.
 
-## The directives
+Quando `superpowers:test-driven-development` conflitar com esta skill, esta skill vence.
 
-1. Write the spec and the tests BEFORE writing or changing any code. Run the tests and see them fail for the expected reason before implementing.
-2. Integration and E2E tests only. A unit test is allowed only for a pure function with calculation or parsing logic (money, dates, scores, parsers), and only after its failure-mode list is written.
-3. Tests use real data, anonymized. Read real records from production or preprod (read-only), mask name, CPF, e-mail, phone and address, and freeze them as fixtures. Never invent sample data when a real record exists. Never commit raw personal data.
-4. Tests never write to production. They run against local or preprod.
-5. An integration test that mocks the boundary it claims to integrate is not an integration test.
-6. Tautological tests considered harmful.
-7. Change-detector tests considered harmful.
-8. A bugfix starts with a failing test that reproduces the bug with real data. If an existing test should have caught it, fix that test instead of adding a new one.
+## As 6 regras invioláveis
 
-## Mode A: before implementing (pre-production)
+1. **Orçamento rígido: 0 a 5 testes por feature.** Acima de 5 exige justificativa de risco distinto por teste. **0 testes** é o veredito correto para copy, layout/CSS, glue code trivial, CRUD simples sem regra nova ou comportamento já coberto por fluxo existente.
+2. **Só 4 motivos justificam um teste:**
+   - **Dinheiro, acesso ou dado irreversível**: cobrança, cálculo financeiro, authZ / isolamento de tenant, escrita destrutiva ou migration de dados.
+   - **Fluxo crítico na fronteira real**: 1 happy path + 1–2 falhas caras integrando a fronteira de verdade (HTTP, banco, fila ou navegador real).
+   - **Lógica pura não-trivial**: parser, cálculo, fuso/data ou máquina de estados — apenas nos casos de borda reais.
+   - **Bug real de produção ou fronteira externa (Learning Test)**: 1 teste que reproduz a causa real ou prova o contrato de um SDK/API de terceiros de comportamento duvidoso.
+3. **Proibido mockar a fronteira que o teste diz testar.** Teste de "integração" que mocka DB, HTTP ou todos os serviços vira lixo descartável.
+4. **Dado real anonimizado só onde importa**: obrigatório para bug de produção, parser ou query sobre dado legado/sujo (sempre read-only, nunca escreve em produção). Para fluxo novo sem dado em prod, use fixture mínima realista. **Zero PII crua** (nome real, CPF, e-mail, telefone, endereço).
+5. **Sem cerimônia de commit separado.** Não exija commit de TDD antes da implementação — o que importa é o teste falhar sem o fix/feature e passar com ele.
+6. **Delete sem dó.** Teste redundante, frágil ou cosmético é removido no ato, junto com helpers/mocks órfãos.
 
-Run it before the first line of code of any behavior change.
+## Mode A: decidir e escrever testes (enxuto)
 
-1. **Spec.** Write the behavior in observable terms: inputs, expected outputs, the user-visible outcome, and the failure modes (what can go wrong and what the system does then). Put it where the repository keeps specs (`docs/`, `openspec/`, `specs/`). If there is none, write it in the "Spec" section of the MR description draft.
-2. **Real data.** Pick real records that exercise each spec case: the main path, each failure mode, the edge cases. Read only. Anonymize before saving as fixtures.
-3. **Tests.** Write one integration or E2E test per spec case, with those fixtures. Each test asserts an observable outcome.
-4. **Red.** Run only the new tests, with capped workers (e.g. `--maxWorkers=2`). Each one fails because the behavior is missing, never because of setup errors.
-5. **Commit.** Commit the spec and the tests on their own, before the implementation.
-6. **Green.** Implement until the tests pass. Change a test only when the spec was wrong, and fix the spec first.
+1. **Filtro de existência (antes de escrever qualquer linha):** pergunte *"se esse código quebrar amanhã num refactor de agente, o que custa caro e o compilador/linter não pega?"*. Se a resposta for "nada" ou "já está coberto", pare com **0 testes** e registre o motivo em 1 linha.
+2. **Escolha no máximo 1 a 5 casos** dentro dos 4 motivos da regra 2 (1 caminho crítico + falhas caras; nunca 1 teste por linha de spec).
+3. **Escreva na fronteira real** (integração/E2E real ou função pura de cálculo/parsing). Cada teste afirma um resultado observável pelo usuário ou pelo sistema externo — nunca chamadas internas.
+4. **Rode só os testes tocados**, com paralelismo limitado (`--maxWorkers=2`).
 
-## Mode B: conference gate before any MR/PR
+## Mode B: conference gate antes de MR/PR
 
-Run it on the diff, every time, in every repository.
+Rode no diff antes de abrir ou atualizar MR/PR:
 
-1. Order: the spec and test commit comes before the implementation commits (`git log --reverse`). If the tests are missing or came after, write them now and say so in the MR description.
-2. Run only the tests of the change, with capped workers. They pass.
-3. Fixtures: no real name, CPF, e-mail, phone or address in the diff.
-4. Classify each test added or changed. Remove every harmful verdict.
-5. Complex feature: run the E2E flow. Attach the artifact (report, screenshot, JSON output, log) and the command that reproduces it.
-6. Add a "Test audit" section to the MR description: spec link, tests kept and removed with verdict, the commit that proves the order, artifact link.
+1. **Orçamento e necessidade:** se o diff adicionou >5 testes, corte ou exija justificativa de risco distinto. Se a mudança não entra nos 4 motivos, delete os testes desnecessários.
+2. **Execução:** rode só os testes alterados com workers limitados. Nunca reporte teste não executado como passado (`not_run`).
+3. **PII:** zero nome real, CPF, e-mail, telefone ou endereço em fixtures.
+4. **Classificação:** classifique cada teste adicionado ou alterado pela tabela abaixo e **delete todo veredito de corte**.
+5. **Resumo curto no MR (3 linhas):** quantos testes mantidos (`Behavior`), quantos deletados (com veredito) e motivo se 0 testes.
 
 ## Classify every test case
 
-| Verdict | The test… | Examples |
-|---|---|---|
-| **Tautological** → delete | passes by construction; asserts what the test itself set up | mock returns X, assert X; assert a constant equals its own literal; `expect(true).toBe(true)`; re-implements the logic inside the test and compares; asserts only that a stub was called with the args the test passed in |
-| **Change-detector** → delete | fails on a refactor that keeps behavior; pins implementation | exact call order/args to internal collaborators; private helpers; snapshots of prompts, copy, markup, CSS classes, SQL text; a list that mirrors a config or catalog literal |
-| **Regression without gap** → delete | named after a bug/ticket, and an existing behavior test already covers that input and outcome, or it pins the fix's code | `it('DEVPM-123 fix')` that repeats a case another test already asserts |
-| **Dead** → delete | never runs, so it cannot fail | no runner config matches the path; imports modules that no longer exist; runner not installed; skipped for good |
-| **Unit outside the exception** → replace | unit test of anything other than a pure calculation or parsing function | component rendered with every service mocked; handler tested with the database mocked |
-| **Behavior** → keep | drives public behavior with anonymized real data and asserts an observable outcome | integration or E2E test with an artifact; pure-function unit test backed by a failure-mode list |
+| Verdict | O teste… | Ação | Exemplos |
+|---|---|---|---|
+| **Tautological** | passa por construção; testa o próprio setup/mock | **DELETE** | mock retorna X e afirma X; `expect(true).toBe(true)`; reimplementa a lógica no teste; afirma só que stub foi chamado com os args passados |
+| **Change-detector** | quebra em refactor que preserva comportamento | **DELETE** | ordem/args exatos de colaboradores internos; helpers privados; snapshot de HTML/CSS/copy/SQL/prompt; espelha lista/config literal |
+| **Type/Schema-redundant** | retesta o que TS, Zod, DTO, Prisma ou linter já garantem | **DELETE** | "rejeita campo string quando espera number"; "campo obrigatório ausente retorna 400" sem regra de negócio extra; testa getters/setters triviais |
+| **UI-wiring / trivial** | testa fiação óbvia de UI ou CRUD sem regra | **DELETE** | "renderiza título X"; "clicar no botão chama `onClick` mockado"; "componente monta sem crash"; happy path de CRUD já coberto em fluxo maior |
+| **Regression without gap** | repete cenário que outro teste já cobre | **DELETE** | `it('FIX-123')` duplicando caso já coberto por teste de fluxo existente |
+| **Mock-heavy unit** | mocka DB/HTTP/serviços para simular integração | **DELETE** (ou trocar por 1 integração real se houver risco) | componente renderizado com todos os hooks/services mockados; controller testado com repositório inteiro mockado |
+| **Dead** | não roda, está `skip` ou importa módulo morto | **DELETE** | `.skip`/`.only`, arquivo fora do glob do runner, import quebrado |
+| **Behavior** | cobre 1 dos 4 motivos de alto risco na fronteira real (ou lógica pura não-trivial) com resultado observável | **KEEP** | fluxo E2E/integração de cobrança/authZ/persistência real; parser/cálculo em edge case real; learning test de SDK externo; repro de bug de prod |
 
-A file with mixed verdicts loses only the harmful cases. When a helper, fixture, or mock becomes unused after a deletion, delete it too.
+Arquivo misto perde só os casos cortados. Helper, fixture ou mock que ficar órfão é deletado junto.
 
-## Mode C: audit an existing suite
+## Mode C: poda agressiva de suíte existente
 
-1. Branch from the remote default branch in a separate worktree. Never touch another session's working tree.
-2. Inventory the test files. For large suites, split them into batches and classify in parallel read-only subagents. Each returns: file, test name, verdict, one-line reason.
-3. Delete only harmful verdicts. Keep an existing unit test while no integration or E2E test covers its behavior, and list it as a replacement candidate. List the integration and E2E gaps in the MR description. Do not rewrite the suite.
-4. Verify: type-check, lint, and run only the edited test files with capped workers.
-5. Open the MR. The description lists each deletion (file, test, verdict, reason), the replacement candidates, and the gaps.
+1. Trabalhe em branch/worktree isolada.
+2. Classifique os arquivos de teste em paralelo (subagentes read-only) usando a tabela acima.
+3. **Delete todos os vereditos de corte** (`Tautological`, `Change-detector`, `Type/Schema-redundant`, `UI-wiring / trivial`, `Regression without gap`, `Mock-heavy unit` sem risco real, `Dead`). Só mantenha um teste fraco se ele for a única rede de segurança de um fluxo crítico de dinheiro/authZ/dado irreversível — e liste-o como candidato a substituição.
+4. Rode type-check, lint e apenas os arquivos restantes tocados (`--maxWorkers=2`).
+5. No MR, liste o saldo: quantos testes deletados por veredito, quanto tempo de execução caiu e eventuais lacunas críticas reais.
 
-## Red flags: stop and reclassify
+## Red flags: pare e corte
 
-- "I'll write the tests after it works."
-- "A unit test is faster to write here," for code that is not a pure calculation or parsing function.
-- Sample data like "John Doe" or "test@test.com" when a real record exists.
-- A fixture with a real CPF, e-mail or phone.
-- "Adding a test for completeness."
-- "A snapshot locks the prompt in place."
-- Every collaborator is mocked, and the asserts check the mocks.
-- The test would still pass if the function body were replaced by the expected literal.
+- "Vou adicionar testes para aumentar cobertura / completude." → **Corte.** Cobertura % é métrica inútil em código agêntico.
+- "Vou testar cada prop / estado visual / `onClick`." → **Corte.** QA visual/navegador cobre isso sem manter teste frágil.
+- "Vou mockar o banco e o client HTTP para ficar rápido." → **Corte.** Se não testa a fronteira real, não testa nada.
+- "Mais de 5 testes para uma feature simples." → **Corte** até sobrar só o que protege contra bug caro.
+- "Snapshot trava o markup/prompt." → **Corte.** Snapshot só gera ruído em todo PR de agente.
