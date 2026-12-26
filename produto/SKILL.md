@@ -8,7 +8,7 @@ effort: medium
 
 # /produto
 
-O entregável é documentação de produto pronta para o dev, em quatro peças: épico, user stories, regras de negócio e telas. O trabalho termina na entrega dessas peças. Nada de plano de desenvolvimento, código ou lista de mudanças por repositório.
+O entregável é documentação de produto pronta para o dev, em cinco peças: épico, user stories, regras de negócio, telas (no Design Canvas Viewer 1:1) e plano de analytics (Tracking Plan). O trabalho termina na entrega dessas peças. Nada de plano de desenvolvimento, código ou lista de mudanças por repositório.
 
 `<skill>` é a pasta desta skill. O Claude Code mostra o caminho em "Base directory for this skill" quando a skill carrega. Todo comando abaixo usa esse caminho.
 
@@ -16,15 +16,14 @@ O entregável é documentação de produto pronta para o dev, em quatro peças: 
 
 | Requisito | Uso | Sem ele |
 |---|---|---|
-| Claude Code com `Agent`, `Bash` e `Artifact` | todas as fases | a skill não roda |
-| Tipo Design do Artifact na conta | Fase 4 | a Fase 4 para; avise o usuário |
-| `python3` | canvas e QA | a Fase 4 para |
+| Runtime com subagentes e shell (Claude Code, Gemini/AGY ou Codex) | todas as fases | a skill não roda |
+| `python3` | canvas, Viewer 1:1 (`export_viewer.py`) e QA | a Fase 4 para |
 | `node` | companion da Fase 2 | mockups saem em texto |
 | Playwright para Python (`pip install playwright`, depois `playwright install chromium`) | screenshots e medidas da QA | QA sem screenshot; o limite entra na entrega |
 | `portless` (Node 24, `npm i -g portless`) | servidor da QA em `http://produto-qa-<slug>.localhost` | `servir.py` devolve a URL com porta |
-| Claude in Chrome | olhar uma tela ao vivo | só os PNGs da QA |
+| Artifact tipo Design (Claude) | publicação extra opcional no Claude | opcional; o Viewer HTML 1:1 é o entregável padrão em todos os runtimes |
 | Notion MCP | ler e publicar o card | entrada pelo pedido; o épico fica só no `epico.md` |
-| `cloudflared` | mockups fora do PC | opcional |
+| `cloudflared` | mockups e Viewer 1:1 fora do PC | opcional |
 
 ## 1. Comandos
 
@@ -76,7 +75,7 @@ url, screen_dir, state_dir
 ## 3. Regras
 
 1. `references/escrita.md` vale em todo texto e em toda mensagem ao usuário. Um `CLAUDE.md` do usuário vale junto e vence em conflito.
-2. O épico termina na seção 7, "Telas e fluxos". O que fica fora está em `references/epico.md` §3.
+2. O épico termina na seção 8, "Analytics e medição". O que fica fora está em `references/epico.md` §3.
 3. Nunca invoque `superpowers:writing-plans`, `/dev` nem skill de implementação. Depois da Fase 6, a iniciativa fica `entregue`.
 4. Um nome por conceito. Antes de nomear papel, tela ou entidade, confira o glossário do `estado.md`. Origem diferente vira qualificador ("Professor cadastrado pelo coordenador").
 5. Grave cada decisão do usuário no `estado.md` na mesma resposta em que ela chega. Decisão minha vai marcada "(Decisão minha.)" no épico.
@@ -127,10 +126,11 @@ Roda logo depois da última rodada de QA, sem esperar aprovação do usuário. I
 | User stories completas | cada papel da tabela de visibilidade tem US; cada US tem critérios, RN citada e "Telas:" com F# que existe |
 | Um nome por conceito | `grep` de cada sinônimo do glossário no épico e em `canvas/project/` |
 | Dados fictícios iguais | nomes, iniciais e contagens iguais em todas as telas e legendas |
-| Estados cobertos | cada linha de "Estados e mensagens" tem prancha no Artifact |
-| Épico sem implementação | nenhuma seção depois da 7 |
+| Estados cobertos | cada linha de "Estados e mensagens" tem prancha no Canvas |
+| Analytics planejados | §8 tem métricas de sucesso e Tracking Plan ligado aos fluxos `F#`, sem PII e no padrão do repo |
+| Épico sem implementação | nenhuma seção depois da 8 |
 | Notion = local | releia o card e compare com o `epico.md` |
-| Canvas válido | `canvas.py checar` com zero problemas |
+| Canvas válido e Viewer 1:1 | `canvas.py checar` com zero problemas e `export_viewer.py standalone` gerado sem erro |
 
 ### Fase 6 — Entrega
 
@@ -142,7 +142,7 @@ Roda logo depois da última rodada de QA, sem esperar aprovação do usuário. I
 ### Lote pós-entrega (pedido de mudança ou comentários no Artifact)
 
 1. `estado.md`: `Fase: entregue · lote <n> em curso`.
-2. Comentários: `ArtifactComments` read com a `url` do Artifact. Monte a tabela thread → decisão → onde muda (épico, card, prancha). Resposta do dono do Artifact numa thread é decisão do usuário: grave com a data local (regra 9). Pergunta sem resposta vai ao usuário numa mensagem só, com opções A, B, C, como na Fase 3.
+2. Comentários: leia `<workspace>/canvas/comments.json` (salvos pelo Viewer 1:1 via `servir.py`) ou threads coladas pelo usuário do botão "Copiar threads"; se houver Artifact do Claude no `estado.md`, leia também `ArtifactComments` com a `url`. Monte a tabela thread → decisão → onde muda (épico, card, prancha). Resposta do dono numa thread é decisão do usuário: grave com a data local (regra 9). Pergunta sem resposta vai ao usuário numa mensagem só, com opções A, B, C, como na Fase 3.
 3. O Claude só responde e resolve thread enviada a ele ("Send to Claude" ou menção a @claude). Thread não enviada: avise no começo, em 1 linha, para o usuário enviar enquanto o lote roda.
 4. Aplique no `epico.md`, no card e no Artifact, nessa ordem. Mudança numa RN: confira também as US que citam a RN e as pranchas dos estados que ela muda. Mudança que toca tela é um lote de QA (`references/telas.md` §7), com até 2 rodadas.
 5. Fase 5 do lote: Canvas válido, Fluxos = páginas, Um nome por conceito, Notion = local, e Estados cobertos das telas mudadas.
@@ -171,6 +171,7 @@ Roda logo depois da última rodada de QA, sem esperar aprovação do usuário. I
 | "Coloco um subtítulo/helper explicando como usar a tela" | Texto explicativo é sintoma de hierarquia fraca. Conserte o desenho e delete o texto (`references/principios-ui.md`). |
 | "Coloco badge de 'Ativo' / 'Normal' em cada linha" | Badge é só para exceções. Dado normal vai em texto simples. |
 | "Uma rodada de roast já basta" | O roast roda em pelo menos 2 passadas por lote para deletar lixo acumulado. |
+| "Analytics fica para depois do lançamento" | Medição faz parte do entregável (§8). Sem Tracking Plan não dá para saber se a iniciativa funcionou. |
 
 ## 6. Modelos
 

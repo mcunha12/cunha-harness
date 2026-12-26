@@ -1,6 +1,6 @@
 # Épico (Fase 3)
 
-Arquivo: `<workspace>/epico.md`. Cópia publicada: o corpo do card do Notion. O épico tem 7 seções e termina em "Telas e fluxos".
+Arquivo: `<workspace>/epico.md`. Cópia publicada: o corpo do card do Notion. O épico tem 8 seções e termina em "Analytics e medição".
 
 Exemplo completo: o card "[Professor] Professor Adjunto", https://app.notion.com/p/3ddb3b75c7e180e8bb93fe1544e29bc3 (17/11/2026).
 
@@ -55,6 +55,14 @@ As páginas F1 a F<n> do Artifact seguem esta numeração.
 ### Muitos <itens> (decisões minhas, telas no F<n>)
 ### Estados e mensagens
 | Tela | Estado | Comportamento |
+
+## 8. Analytics e medição
+### Perguntas de negócio e métricas de sucesso
+- <KPI principal, meta ou linha de base, e funil que prova que a iniciativa funcionou.>
+### Plano de eventos (Tracking Plan)
+Ferramenta: <SDK/plataforma usada no repo, levantada na Fase 1>. Convenção de nomes: <padrão do repo>.
+Sem PII (nome, e-mail, CPF, telefone) nas propriedades. Cada evento dispara uma única vez por ação.
+| Evento | Gatilho e tela (F#) | Propriedades (sem PII) | Critério de aceite |
 ```
 
 ## 2. Regras de conteúdo
@@ -66,10 +74,11 @@ As páginas F1 a F<n> do Artifact seguem esta numeração.
 5. **Fluxos.** A lista de §7 tem o mesmo número e o mesmo título das páginas F1 a F<n> do Artifact. O último fluxo é o cenário de stress.
 6. **Estados e mensagens.** Uma linha por estado de tela, com o texto exato que aparece. Cada linha tem a prancha correspondente no Artifact.
 7. **Gênero.** Texto de tela com pessoa usa "professor(a)" só quando o cadastro não tem gênero. Registre a regra no fim de §7.
+8. **Analytics e medição.** Toda iniciativa define o que quer medir em §8: KPIs/funil de sucesso e o Tracking Plan com nome de evento no padrão do repo, gatilho ligado à tela (`F#`), propriedades sem PII e critério de aceite pronto para o `/dev` implementar. Se a iniciativa não precisa de medição nova, registre explicitamente o motivo em §8.
 
 ## 3. O que fica fora do épico
 
-O épico não tem seção de implementação. Ficam fora: mudanças por repositório, ordem de deploy, formato de endpoint, nome de flag, cache, paginação, plano de tarefas e qualquer seção "deixado para o builder".
+O épico não tem seção de implementação. Ficam fora: mudanças por repositório, ordem de deploy, formato de endpoint, nome de flag, cache, paginação, plano de tarefas e qualquer seção "deixado para o builder". O Tracking Plan (§8) é requisito de produto (o que medir e quando dispara), não detalhe de implementação.
 
 O builder check aponta lacunas. Lacuna que muda regra vira RN ou critério de aceite. Lacuna que só muda o como fica com o time de desenvolvimento e não entra no épico.
 

@@ -27,6 +27,7 @@ Território, não roteiro. Nunca leia os itens como perguntas.
 | Orientações | por tipo de dispositivo (celular, tablet, desktop), quais orientações o produto comporta: retrato, paisagem ou as duas. Entra no primeiro lote de perguntas e vai para o `estado.md` › Orientações |
 | Propostas de UI | uma opção por solução diferente, por tela tocada, passadas pelo Impeccable, uma escolhida pelo usuário no navegador |
 | Referências | o que ele viu em outro lugar e gostou ou odiou |
+| Analytics e medição | o que queremos medir para provar sucesso (KPIs, funil, adoção), quais eventos e propriedades precisam ser instrumentados (sem PII) e em qual ferramenta — fechado aqui para entrar no épico §8 e no dev |
 | Fora do escopo | o que fica de fora e o que seria falha mesmo funcionando |
 
 ## 3. Playback

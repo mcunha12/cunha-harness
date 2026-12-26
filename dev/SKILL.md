@@ -16,6 +16,7 @@ A sessão principal é o orquestrador. Ela guarda o estado, dispara os agentes e
 |---|---|
 | `/dev <pedido>` | Fase 1 para todas as features do pedido, depois a primeira feature. |
 | `/dev` | Lista as features em `~/.claude/dev/features/`: fase, repos, último checkpoint. |
+| `/dev queue` | Lista a fila em Markdown (`~/.claude/dev/queue/`) de prompts aguardando recurso. |
 | `/dev stop` | Para a feature ativa com segurança. Ver `references/pause-resume.md`. |
 | `/dev resume <feature> [instrução]` | Retoma. Com instrução, refaz o plano antes. Ver `references/pause-resume.md`. |
 
@@ -32,7 +33,7 @@ A retro saiu do /dev (09/11/2026). O Marcelo chama a skill `/retro <feature>` qu
 7. Push e abertura de MR pedem confirmação do Marcelo.
 8. Ao Marcelo vão só os marcos: task `done` ou `blocked`, task parada pelo vigia, gate com status novo, `AVISO teto de tokens` do `devstate.py cost`, decisão que muda o quê, pedido de confirmação. Cada marco é 1 linha, escrita pelo orquestrador.
 9. O orquestrador manda no andamento. A feature na fila começa sozinha quando a que ela espera fecha. Decisão de como fazer vai ao Marcelo em 1 linha, sem pedir confirmação. Pergunta só o que muda o quê (escopo, regra de negócio, dado).
-10. Uma feature por vez. Até 3 tasks em paralelo dentro dela, ou mais quando `~/.claude/recurso/recurso.py` libera (regra 17). Agente que só lê ou escreve fora do repo não conta no teto.
+10. Roteamento no mesmo chat (`references/multi-topic-queue.md`): sugestões e adições no **mesmo tema X** ficam no mesmo worker/feature ativa (até 3 tasks em paralelo, ou mais quando `recurso.py` libera). Assunto novo **Y** no mesmo chat vai para um **worker isolado** (se `recurso.py worker` liberar) ou para a **fila em `.md`** (`scripts/devqueue.py`), disparando sozinho assim que liberar recurso. Agente que só lê ou escreve fora do repo não conta no teto.
 11. Uma review só: o gate final, depois das tasks e dos testes finais.
 12. Testes só no fim da feature, com veredito "Behavior" na tabela da /test-audit. No /dev, esta regra substitui o Mode A da /test-audit e o item da code-guard que pede testes antes do código.
 13. Impeccable: repo com `PRODUCT.md` ou `DESIGN.md` na raiz tem setup. Com setup, plano, task de UI e gate usam os recursos dele (`references/impeccable.md`). Sem setup, o /dev segue sem ele e avisa o Marcelo em 1 linha que `/impeccable init` cria o setup. O /dev nunca roda o `init`. Exceção: toda proposta de UI do brainstorm passa pelo Impeccable, com ou sem setup.
@@ -60,7 +61,7 @@ Fila entre features, inclusive de outra sessão:
 
 ## 4. Modelos e esforço (fixos, 12/11/2026)
 
-Esta tabela vale sobre o modelo da sessão, o `~/.claude/CLAUDE.md`, `references/regras-globais.md` e a memória. Toda chamada Agent passa `model` e `effort` explícitos.
+A seção "Model routing" do `~/.claude/CLAUDE.md` vale sobre esta tabela e sobre todo modelo citado nesta skill. A tabela daqui vale só para o trabalho que aquela seção não cobre. Toda chamada Agent passa `model` e `effort` explícitos.
 
 | Trabalho | Padrão | Quando o plano decide outro |
 |---|---|---|
@@ -92,6 +93,8 @@ Teto de tokens: `budget_tokens` do `plan.json`, padrão 6.800.000 (p90 de 61 fea
 | `references/impeccable.md` | uso do Impeccable no plano, na task e no gate |
 | `references/state-layout.md` | pastas e schemas de `plan.json` e `state.json` |
 | `references/pause-resume.md` | `/dev stop` e `/dev resume` |
+| `references/multi-topic-queue.md` | roteamento tema X vs. tema Y no mesmo chat e fila em `.md` sem recurso |
+| `scripts/devqueue.py` | fila persistente em Markdown (`~/.claude/dev/queue/*.md`) com disparo automático ao liberar recurso |
 | `prompts/plan-feature.md` | plano da feature inteira |
 | `prompts/task.md` | implementação de uma task |
 | `prompts/final-tests.md` | testes finais de um repo |

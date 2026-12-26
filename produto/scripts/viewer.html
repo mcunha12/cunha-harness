@@ -1,0 +1,668 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design Canvas Viewer</title>
+<style>
+  :root {
+    --bg: #f3f4f6;
+    --surface: #ffffff;
+    --surface-2: #f9fafb;
+    --border: #e5e7eb;
+    --text: #111827;
+    --muted: #6b7280;
+    --accent: #0f766e;
+    --accent-soft: #ccfbf1;
+    --pin: #e11d48;
+    --pin-resolved: #10b981;
+    --canvas-dot: #d1d5db;
+    --shadow: 0 4px 20px rgba(0, 0, 0, .08);
+  }
+  [data-theme="dark"] {
+    --bg: #0f1115;
+    --surface: #171a21;
+    --surface-2: #1f242e;
+    --border: #2a303c;
+    --text: #f3f4f6;
+    --muted: #9ca3af;
+    --accent: #14b8a6;
+    --accent-soft: #134e4a;
+    --canvas-dot: #262c38;
+    --shadow: 0 6px 24px rgba(0, 0, 0, .45);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif; color: var(--text); background: var(--bg); }
+  .app { display: grid; grid-template-rows: 48px 1fr; height: 100vh; }
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 0 14px; background: var(--surface); border-bottom: 1px solid var(--border); z-index: 20;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 14px; min-width: 0; }
+  .brand-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 340px; }
+  .pill { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); color: var(--muted); font-weight: 500; }
+  .controls { display: flex; align-items: center; gap: 6px; }
+  button.btn {
+    height: 30px; padding: 0 10px; border-radius: 7px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--text); font-size: 12px; font-weight: 500;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+  }
+  button.btn:hover { background: var(--surface-2); }
+  button.btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .zoom-label { min-width: 48px; text-align: center; font-variant-numeric: tabular-nums; font-size: 12px; color: var(--muted); }
+  .workspace { display: grid; grid-template-columns: 240px 1fr auto; height: 100%; overflow: hidden; }
+  .sidebar {
+    background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; overflow: hidden;
+  }
+  .sidebar-head { padding: 10px 12px; border-bottom: 1px solid var(--border); }
+  .search {
+    width: 100%; height: 30px; padding: 0 10px; border-radius: 7px; border: 1px solid var(--border);
+    background: var(--surface-2); color: var(--text); font-size: 12px; outline: none;
+  }
+  .pages { flex: 1; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 2px; }
+  .page-btn {
+    width: 100%; text-align: left; padding: 8px 10px; border-radius: 7px; border: none;
+    background: transparent; color: var(--text); font-size: 13px; cursor: pointer;
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  }
+  .page-btn:hover { background: var(--surface-2); }
+  .page-btn.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .page-meta { font-size: 11px; color: var(--muted); flex: none; }
+  .viewport {
+    position: relative; overflow: hidden; cursor: grab;
+    background-color: var(--bg);
+    background-image: radial-gradient(var(--canvas-dot) 1px, transparent 1px);
+    background-size: 20px 20px;
+  }
+  .viewport.panning { cursor: grabbing; }
+  .viewport.comment-mode { cursor: crosshair; }
+  .stage { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
+  .note {
+    position: absolute; font-weight: 700; font-size: 36px; line-height: 1.2; color: var(--text);
+    white-space: nowrap; pointer-events: none;
+  }
+  .board-wrap { position: absolute; }
+  .board-header {
+    position: absolute; top: -30px; left: 0; right: 0; height: 24px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    font-size: 13px; font-weight: 600; color: var(--muted); cursor: pointer; user-select: none;
+  }
+  .board-wrap.selected .board-header { color: var(--accent); }
+  .board-frame {
+    position: relative; background: #fff; border-radius: 8px; overflow: hidden;
+    box-shadow: var(--shadow); border: 2px solid transparent;
+  }
+  .board-wrap.selected .board-frame { border-color: var(--accent); }
+  .board-frame iframe { display: block; border: 0; width: 100%; height: 100%; background: #fff; }
+  .comment-overlay { position: absolute; inset: 0; z-index: 5; display: none; }
+  .viewport.comment-mode .comment-overlay { display: block; }
+  .pin {
+    position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 999px;
+    background: var(--pin); color: #fff; font-size: 12px; font-weight: 700; border: 2px solid #fff;
+    display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 8;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .25);
+  }
+  .pin.resolved { background: var(--pin-resolved); opacity: .75; }
+  .right-panel {
+    width: 300px; background: var(--surface); border-left: 1px solid var(--border);
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .right-panel.hidden { display: none; }
+  .panel-tabs { display: flex; border-bottom: 1px solid var(--border); }
+  .panel-tab {
+    flex: 1; height: 38px; border: 0; background: transparent; color: var(--muted);
+    font-size: 12px; font-weight: 600; cursor: pointer; border-bottom: 2px solid transparent;
+  }
+  .panel-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .panel-body { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .field select, .field input, .field textarea {
+    padding: 7px 9px; border-radius: 7px; border: 1px solid var(--border);
+    background: var(--surface-2); color: var(--text); font-size: 13px; font-family: inherit;
+  }
+  .vp-presets { display: flex; flex-wrap: wrap; gap: 4px; }
+  .vp-chip {
+    padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface-2);
+    color: var(--text); font-size: 11px; cursor: pointer;
+  }
+  .vp-chip:hover { border-color: var(--accent); color: var(--accent); }
+  .thread-card {
+    border: 1px solid var(--border); border-radius: 8px; padding: 10px; background: var(--surface-2);
+    display: flex; flex-direction: column; gap: 6px; font-size: 12px;
+  }
+  .thread-head { display: flex; align-items: center; justify-content: space-between; font-weight: 600; }
+  .thread-msg { margin: 0; line-height: 1.45; white-space: pre-wrap; }
+  .thread-meta { font-size: 11px; color: var(--muted); }
+  .toast {
+    position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+    background: #111827; color: #fff; padding: 8px 14px; border-radius: 8px;
+    font-size: 12px; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 100;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-title" id="docTitle">Design Canvas</span>
+      <span class="pill" id="docStats"></span>
+    </div>
+    <div class="controls">
+      <button class="btn" id="btnZoomOut" title="Diminuir zoom (-)">−</button>
+      <span class="zoom-label" id="zoomLabel">100%</span>
+      <button class="btn" id="btnZoomIn" title="Aumentar zoom (+)">+</button>
+      <button class="btn" id="btnFit" title="Ajustar à tela (0)">Ajustar</button>
+      <button class="btn" id="btnComment" title="Modo comentário (C)">Comentar</button>
+      <button class="btn" id="btnPanel" title="Abrir/fechar painel lateral">Painel</button>
+      <button class="btn" id="btnCopyComments" title="Copiar comentários abertos para colar no chat">Copiar threads</button>
+      <button class="btn" id="btnTheme" title="Alternar tema">Tema</button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <aside class="sidebar">
+      <div class="sidebar-head">
+        <input class="search" id="pageSearch" placeholder="Filtrar páginas..." />
+      </div>
+      <nav class="pages" id="pageList"></nav>
+    </aside>
+
+    <main class="viewport" id="viewport">
+      <div class="stage" id="stage"></div>
+    </main>
+
+    <aside class="right-panel" id="rightPanel">
+      <div class="panel-tabs">
+        <button class="panel-tab active" data-tab="tweaks">Tweaks</button>
+        <button class="panel-tab" data-tab="comments" id="tabComments">Comentários (0)</button>
+      </div>
+      <div class="panel-body" id="panelBody"></div>
+    </aside>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+  const INLINE_CANVAS = window.__DC_CANVAS__ || null;
+  const INLINE_FILES = window.__DC_FILES__ || null;
+  const INLINE_RUNTIME = window.__DC_RUNTIME_SRC__ || null;
+  const INLINE_COMMENTS = window.__DC_COMMENTS__ || null;
+
+  let canvas = null;
+  let activePageId = null;
+  let selectedBoard = null;
+  let activeTab = "tweaks";
+  let commentMode = false;
+  let comments = [];
+  let boardPropsState = {};
+  let boardSpecs = {};
+  let tx = 40, ty = 60, scale = 0.65;
+
+  const viewport = document.getElementById("viewport");
+  const stage = document.getElementById("stage");
+  const pageList = document.getElementById("pageList");
+  const rightPanel = document.getElementById("rightPanel");
+  const panelBody = document.getElementById("panelBody");
+  const zoomLabel = document.getElementById("zoomLabel");
+
+  function toast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    setTimeout(() => el.classList.remove("show"), 2200);
+  }
+
+  function storageKey() {
+    return "dc-viewer-comments::" + (canvas && canvas.title ? canvas.title : "default");
+  }
+
+  async function loadComments() {
+    if (Array.isArray(INLINE_COMMENTS)) {
+      comments = INLINE_COMMENTS;
+      return;
+    }
+    try {
+      const r = await fetch("./comments.json", { cache: "no-store" });
+      if (r.ok) {
+        comments = await r.json();
+        return;
+      }
+    } catch (_) {}
+    try {
+      const saved = localStorage.getItem(storageKey());
+      if (saved) comments = JSON.parse(saved);
+    } catch (_) {}
+  }
+
+  async function saveComments() {
+    try { localStorage.setItem(storageKey(), JSON.stringify(comments)); } catch (_) {}
+    try {
+      await fetch("./__comments", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(comments),
+      });
+    } catch (_) {}
+    updateCommentCounters();
+  }
+
+  function updateCommentCounters() {
+    const open = comments.filter(c => c.status !== "resolved").length;
+    document.getElementById("tabComments").textContent = "Comentários (" + open + ")";
+  }
+
+  function applyTransform() {
+    stage.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`;
+    zoomLabel.textContent = Math.round(scale * 100) + "%";
+  }
+
+  function fitToScreen() {
+    const boards = pageBoards(activePageId);
+    if (!boards.length) return;
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (const [, b] of boards) {
+      minX = Math.min(minX, b.x);
+      minY = Math.min(minY, b.y - 60);
+      maxX = Math.max(maxX, b.x + b.w);
+      maxY = Math.max(maxY, b.y + b.h);
+    }
+    const vw = viewport.clientWidth - 80;
+    const vh = viewport.clientHeight - 80;
+    const bw = Math.max(1, maxX - minX);
+    const bh = Math.max(1, maxY - minY);
+    scale = Math.max(0.1, Math.min(1, Math.min(vw / bw, vh / bh)));
+    tx = 40 - minX * scale + (vw - bw * scale) / 2;
+    ty = 40 - minY * scale + Math.min(40, (vh - bh * scale) / 2);
+    applyTransform();
+  }
+
+  function pageBoards(pageId) {
+    const order = canvas.order || Object.keys(canvas.boards || {});
+    return order
+      .filter(name => canvas.boards[name] && canvas.boards[name].page === pageId)
+      .map(name => [name, canvas.boards[name]]);
+  }
+
+  async function readBoardSpec(fileName) {
+    if (boardSpecs[fileName]) return boardSpecs[fileName];
+    let html = null;
+    if (INLINE_FILES && INLINE_FILES[fileName]) {
+      html = INLINE_FILES[fileName];
+    } else {
+      try {
+        const r = await fetch("./" + fileName, { cache: "no-store" });
+        if (r.ok) html = await r.text();
+      } catch (_) {}
+    }
+    let spec = {};
+    if (html) {
+      const m = html.match(/data-props='([\s\S]*?)'/);
+      if (m) {
+        try { spec = JSON.parse(m[1]); } catch (_) {}
+      }
+    }
+    boardSpecs[fileName] = spec;
+    return spec;
+  }
+
+  function buildStandaloneSrcdoc(fileName) {
+    let html = INLINE_FILES[fileName] || "";
+    const injected = `<script>window.__DC_FILES__=${JSON.stringify(INLINE_FILES)};</script><script>${INLINE_RUNTIME || ""}</script>`;
+    return html.replace(/<script\s+src=["']\.\/support\.js["']\s*><\/script>/i, injected);
+  }
+
+  function renderPages(filterText) {
+    const q = (filterText || "").toLowerCase();
+    pageList.innerHTML = "";
+    for (const p of canvas.pages || []) {
+      if (q && !p.name.toLowerCase().includes(q)) continue;
+      const bCount = pageBoards(p.id).length;
+      const cCount = comments.filter(c => c.page === p.id && c.status !== "resolved").length;
+      const btn = document.createElement("button");
+      btn.className = "page-btn" + (p.id === activePageId ? " active" : "");
+      btn.innerHTML = `<span>${p.name}</span><span class="page-meta">${cCount ? "💬" + cCount + " · " : ""}${bCount}</span>`;
+      btn.onclick = () => selectPage(p.id);
+      pageList.appendChild(btn);
+    }
+  }
+
+  function renderPins(wrap, fileName, b) {
+    wrap.querySelectorAll(".pin").forEach(n => n.remove());
+    const list = comments.filter(c => c.board === fileName);
+    list.forEach((c, idx) => {
+      const pin = document.createElement("div");
+      pin.className = "pin" + (c.status === "resolved" ? " resolved" : "");
+      pin.style.left = c.x + "px";
+      pin.style.top = c.y + "px";
+      pin.textContent = String(idx + 1);
+      pin.title = c.text;
+      pin.onclick = (ev) => {
+        ev.stopPropagation();
+        activeTab = "comments";
+        rightPanel.classList.remove("hidden");
+        renderPanel();
+      };
+      wrap.appendChild(pin);
+    });
+  }
+
+  function selectPage(pageId) {
+    activePageId = pageId;
+    selectedBoard = null;
+    renderPages(document.getElementById("pageSearch").value);
+    stage.innerHTML = "";
+
+    for (const key of Object.keys(canvas.notes || {})) {
+      const n = canvas.notes[key];
+      if (n.page !== pageId) continue;
+      const div = document.createElement("div");
+      div.className = "note";
+      div.style.left = n.x + "px";
+      div.style.top = n.y + "px";
+      div.textContent = n.text;
+      stage.appendChild(div);
+    }
+
+    const boards = pageBoards(pageId);
+    for (const [fileName, b] of boards) {
+      const wrap = document.createElement("div");
+      wrap.className = "board-wrap";
+      wrap.dataset.board = fileName;
+      wrap.style.left = b.x + "px";
+      wrap.style.top = b.y + "px";
+      wrap.style.width = b.w + "px";
+      wrap.style.height = b.h + "px";
+
+      const head = document.createElement("div");
+      head.className = "board-header";
+      head.innerHTML = `<span>${b.title || fileName}</span><span>${b.w}×${b.h}</span>`;
+      head.onclick = (ev) => { ev.stopPropagation(); selectBoard(fileName); };
+
+      const frame = document.createElement("div");
+      frame.className = "board-frame";
+      frame.style.width = b.w + "px";
+      frame.style.height = b.h + "px";
+
+      const iframe = document.createElement("iframe");
+      iframe.loading = "lazy";
+      if (INLINE_FILES) {
+        iframe.srcdoc = buildStandaloneSrcdoc(fileName);
+      } else {
+        iframe.src = "./" + fileName;
+      }
+
+      const overlay = document.createElement("div");
+      overlay.className = "comment-overlay";
+      overlay.onclick = (ev) => {
+        ev.stopPropagation();
+        const rect = frame.getBoundingClientRect();
+        const x = Math.round((ev.clientX - rect.left) / scale);
+        const y = Math.round((ev.clientY - rect.top) / scale);
+        const text = window.prompt("Comentário em " + (b.title || fileName) + ":");
+        if (!text || !text.trim()) return;
+        comments.push({
+          id: "c-" + Date.now(),
+          page: pageId,
+          board: fileName,
+          board_title: b.title || fileName,
+          x, y,
+          text: text.trim(),
+          status: "open",
+          created_at: new Date().toISOString(),
+        });
+        saveComments();
+        renderPins(frame, fileName, b);
+        renderPages(document.getElementById("pageSearch").value);
+        activeTab = "comments";
+        rightPanel.classList.remove("hidden");
+        renderPanel();
+      };
+
+      frame.appendChild(iframe);
+      frame.appendChild(overlay);
+      renderPins(frame, fileName, b);
+
+      wrap.appendChild(head);
+      wrap.appendChild(frame);
+      stage.appendChild(wrap);
+    }
+
+    if (boards.length === 1) selectBoard(boards[0][0]);
+    else renderPanel();
+    requestAnimationFrame(fitToScreen);
+  }
+
+  async function selectBoard(fileName) {
+    selectedBoard = fileName;
+    stage.querySelectorAll(".board-wrap").forEach(el => {
+      el.classList.toggle("selected", el.dataset.board === fileName);
+    });
+    await readBoardSpec(fileName);
+    renderPanel();
+  }
+
+  function pushTweaks(fileName, props) {
+    boardPropsState[fileName] = props;
+    const wrap = stage.querySelector(`.board-wrap[data-board="${CSS.escape(fileName)}"]`);
+    if (!wrap) return;
+    const iframe = wrap.querySelector("iframe");
+    if (iframe && iframe.contentWindow) {
+      iframe.contentWindow.postMessage({ type: "dc-tweaks", props }, "*");
+    }
+    if (props.w && props.h) {
+      const w = parseInt(props.w, 10), h = parseInt(props.h, 10);
+      if (w > 0 && h > 0) {
+        wrap.style.width = w + "px";
+        wrap.style.height = h + "px";
+        const frame = wrap.querySelector(".board-frame");
+        frame.style.width = w + "px";
+        frame.style.height = h + "px";
+      }
+    }
+  }
+
+  async function renderPanel() {
+    document.querySelectorAll(".panel-tab").forEach(t => {
+      t.classList.toggle("active", t.dataset.tab === activeTab);
+    });
+    panelBody.innerHTML = "";
+
+    if (activeTab === "tweaks") {
+      if (!selectedBoard) {
+        panelBody.innerHTML = `<p style="font-size:12px;color:var(--muted)">Clique no título de uma prancha ou componente para inspecionar e ajustar props em Tweaks.</p>`;
+        return;
+      }
+      const spec = await readBoardSpec(selectedBoard);
+      const keys = Object.keys(spec).filter(k => k !== "$preview");
+      const title = document.createElement("div");
+      title.style.cssText = "font-weight:700;font-size:13px";
+      title.textContent = (canvas.boards[selectedBoard] && canvas.boards[selectedBoard].title) || selectedBoard;
+      panelBody.appendChild(title);
+
+      if (!keys.length) {
+        const p = document.createElement("p");
+        p.style.cssText = "font-size:12px;color:var(--muted)";
+        p.textContent = "Esta prancha não expõe props editáveis. Abra a página Componentes para testar estados ao vivo.";
+        panelBody.appendChild(p);
+        return;
+      }
+
+      const cur = Object.assign({}, boardPropsState[selectedBoard] || {});
+      for (const k of keys) {
+        if (!(k in cur)) cur[k] = spec[k].default;
+      }
+
+      if ("w" in spec && "h" in spec) {
+        const presetBox = document.createElement("div");
+        presetBox.className = "field";
+        presetBox.innerHTML = `<label>Viewport rápido</label><div class="vp-presets"></div>`;
+        const row = presetBox.querySelector(".vp-presets");
+        [["SE", 375, 667], ["ProMax", 440, 956], ["Tablet", 768, 1024], ["Desk", 1280, 720], ["FullHD", 1920, 1080]].forEach(([lbl, w, h]) => {
+          const c = document.createElement("button");
+          c.className = "vp-chip";
+          c.textContent = lbl;
+          c.onclick = () => { cur.w = w; cur.h = h; pushTweaks(selectedBoard, Object.assign({}, cur)); renderPanel(); };
+          row.appendChild(c);
+        });
+        panelBody.appendChild(presetBox);
+      }
+
+      for (const k of keys) {
+        const meta = spec[k] || {};
+        const field = document.createElement("div");
+        field.className = "field";
+        const lbl = document.createElement("label");
+        lbl.textContent = k;
+        field.appendChild(lbl);
+
+        if (meta.editor === "enum" && Array.isArray(meta.options)) {
+          const sel = document.createElement("select");
+          meta.options.forEach(opt => {
+            const o = document.createElement("option");
+            o.value = opt;
+            o.textContent = opt;
+            if (String(cur[k]) === String(opt)) o.selected = true;
+            sel.appendChild(o);
+          });
+          sel.onchange = () => { cur[k] = sel.value; pushTweaks(selectedBoard, Object.assign({}, cur)); };
+          field.appendChild(sel);
+        } else {
+          const inp = document.createElement("input");
+          inp.type = meta.editor === "int" ? "number" : "text";
+          inp.value = cur[k] == null ? "" : cur[k];
+          inp.oninput = () => { cur[k] = meta.editor === "int" ? parseInt(inp.value, 10) || 0 : inp.value; pushTweaks(selectedBoard, Object.assign({}, cur)); };
+          field.appendChild(inp);
+        }
+        panelBody.appendChild(field);
+      }
+      return;
+    }
+
+    // Aba Comentários
+    const list = comments.filter(c => !activePageId || c.page === activePageId);
+    if (!list.length) {
+      panelBody.innerHTML = `<p style="font-size:12px;color:var(--muted)">Sem comentários nesta página. Ative <b>Comentar</b> (tecla C) e clique em qualquer prancha.</p>`;
+      return;
+    }
+    list.forEach((c, idx) => {
+      const card = document.createElement("div");
+      card.className = "thread-card";
+      card.innerHTML = `
+        <div class="thread-head">
+          <span>#${idx + 1} · ${c.board_title || c.board}</span>
+          <span class="thread-meta">${c.status === "resolved" ? "Resolvido" : "Aberto"}</span>
+        </div>
+        <p class="thread-msg"></p>
+        <div style="display:flex;gap:6px">
+          <button class="btn" data-act="toggle">${c.status === "resolved" ? "Reabrir" : "Resolver"}</button>
+          <button class="btn" data-act="del">Apagar</button>
+        </div>
+      `;
+      card.querySelector(".thread-msg").textContent = c.text;
+      card.querySelector('[data-act="toggle"]').onclick = () => {
+        c.status = c.status === "resolved" ? "open" : "resolved";
+        saveComments();
+        selectPage(activePageId);
+      };
+      card.querySelector('[data-act="del"]').onclick = () => {
+        comments = comments.filter(x => x.id !== c.id);
+        saveComments();
+        selectPage(activePageId);
+      };
+      panelBody.appendChild(card);
+    });
+  }
+
+  // Pan e Zoom
+  let dragging = false, startX = 0, startY = 0;
+  viewport.addEventListener("mousedown", (ev) => {
+    if (commentMode || ev.button !== 0) return;
+    dragging = true;
+    startX = ev.clientX - tx;
+    startY = ev.clientY - ty;
+    viewport.classList.add("panning");
+  });
+  window.addEventListener("mousemove", (ev) => {
+    if (!dragging) return;
+    tx = ev.clientX - startX;
+    ty = ev.clientY - startY;
+    applyTransform();
+  });
+  window.addEventListener("mouseup", () => {
+    dragging = false;
+    viewport.classList.remove("panning");
+  });
+  viewport.addEventListener("wheel", (ev) => {
+    ev.preventDefault();
+    if (ev.ctrlKey || ev.metaKey) {
+      const rect = viewport.getBoundingClientRect();
+      const mx = ev.clientX - rect.left;
+      const my = ev.clientY - rect.top;
+      const factor = ev.deltaY < 0 ? 1.1 : 0.9;
+      const next = Math.max(0.1, Math.min(2.5, scale * factor));
+      tx = mx - (mx - tx) * (next / scale);
+      ty = my - (my - ty) * (next / scale);
+      scale = next;
+    } else {
+      tx -= ev.deltaX;
+      ty -= ev.deltaY;
+    }
+    applyTransform();
+  }, { passive: false });
+
+  // Botões da topbar
+  document.getElementById("btnZoomIn").onclick = () => { scale = Math.min(2.5, scale * 1.15); applyTransform(); };
+  document.getElementById("btnZoomOut").onclick = () => { scale = Math.max(0.1, scale / 1.15); applyTransform(); };
+  document.getElementById("btnFit").onclick = fitToScreen;
+  document.getElementById("btnComment").onclick = () => {
+    commentMode = !commentMode;
+    document.getElementById("btnComment").classList.toggle("active", commentMode);
+    viewport.classList.toggle("comment-mode", commentMode);
+  };
+  document.getElementById("btnPanel").onclick = () => rightPanel.classList.toggle("hidden");
+  document.getElementById("btnTheme").onclick = () => {
+    const cur = document.documentElement.getAttribute("data-theme");
+    document.documentElement.setAttribute("data-theme", cur === "dark" ? "light" : "dark");
+  };
+  document.getElementById("btnCopyComments").onclick = () => {
+    const open = comments.filter(c => c.status !== "resolved");
+    const md = open.length
+      ? open.map((c, i) => `${i + 1}. [${c.board_title || c.board}] (${c.x},${c.y}): ${c.text}`).join("\n")
+      : "Nenhum comentário aberto.";
+    navigator.clipboard.writeText(md).then(() => toast("Threads copiadas para a área de transferência"));
+  };
+  document.getElementById("pageSearch").oninput = (ev) => renderPages(ev.target.value);
+  document.querySelectorAll(".panel-tab").forEach(btn => {
+    btn.onclick = () => { activeTab = btn.dataset.tab; renderPanel(); };
+  });
+  window.addEventListener("keydown", (ev) => {
+    if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
+    if (ev.key === "0") fitToScreen();
+    if (ev.key.toLowerCase() === "c") document.getElementById("btnComment").click();
+  });
+
+  async function init() {
+    if (INLINE_CANVAS) {
+      canvas = INLINE_CANVAS;
+    } else {
+      const r = await fetch("./canvas.json", { cache: "no-store" });
+      canvas = await r.json();
+    }
+    document.title = canvas.title || "Design Canvas";
+    document.getElementById("docTitle").textContent = canvas.title || "Design Canvas";
+    const totalBoards = Object.keys(canvas.boards || {}).length;
+    document.getElementById("docStats").textContent = `${(canvas.pages || []).length} páginas · ${totalBoards} pranchas`;
+    await loadComments();
+    updateCommentCounters();
+    const first = (canvas.launch && canvas.launch.page) || (canvas.pages && canvas.pages[0] && canvas.pages[0].id);
+    if (first) selectPage(first);
+  }
+  init();
+})();
+</script>
+</body>
+</html>
