@@ -15,10 +15,12 @@ Em dúvida real se a mensagem pertence a X ou é um tema Y separado, pergunte em
 
 ## 2. Despacho de Tema Y (isolamento de contexto)
 
-1. Verifique recurso antes de abrir trabalho:
+1. Verifique recurso e colisões estáticas antes de abrir trabalho paralelo:
    ```bash
    python3 ~/.claude/recurso/recurso.py worker
+   python3 ~/.claude/skills/dev/scripts/worktree_collisions.py --git-worktrees <repo>
    ```
+   Se `worktree_collisions.py` apontar colisão de porta ou container entre worktrees ativas (saída 1), passe uma porta distinta (ou `COMPOSE_PROJECT_NAME` único) ao worker ou enfileire se o recurso não puder ser isolado.
 2. **Com recurso (`exit 0`, `ok: true`)**:
    - Dispare um worker isolado em background (`Agent` / `invoke_subagent` / `spawn_agent` conforme runtime) com o prompt `/dev <pedido literal de Y>` e instrução para reportar marcos em 1 linha com prefixo `[<slug-Y>]`.
    - A sessão principal continua livre para acompanhar X e repassar marcos de `[<slug-Y>]` na mesma UI.

@@ -3,7 +3,7 @@
 Roda no começo para todas as features do pedido. Depois dela, a execução não para para perguntar, salvo bloqueio.
 
 1. Entrada. Leia todas as fontes: Jira e Notion pelos conectores, arquivo e imagem pelo Read. Siga link citado dentro de uma fonte até 1 nível.
-2. Mapeamento. Enquanto você lê, dispare 1 agente `model: "haiku"`, `effort: "medium"` (`low` em pedido de 1 módulo) para mapear onde o pedido toca o código: módulos, rotas, telas, testes existentes. Saída em `~/.claude/dev/features/_recon/<data>.md`.
+2. Mapeamento e catálogo estático de comandos. Rode `python3 ~/.claude/skills/dev/scripts/discover_commands.py <repo>` em cada repo tocado (0 tokens; grava os comandos exatos de `test`, `lint`, `typecheck` e `build` para todas as fases seguintes). Enquanto você lê as fontes, dispare 1 agente `model: "haiku"`, `effort: "medium"` (`low` em pedido de 1 módulo) para mapear onde o pedido toca o código: módulos, rotas, telas, testes existentes. Saída em `~/.claude/dev/features/_recon/<data>.md`.
 3. Impeccable. Em cada repo com UI, confira `PRODUCT.md` e `DESIGN.md` na raiz. Com setup, leia o `PRODUCT.md` antes do brainstorm: público, modo de cada tela e restrições entram na conversa e na spec. Sem setup, avise o Marcelo em 1 linha (SKILL.md, regra 13).
 4. Brainstorm. Obrigatório em todo `/dev <pedido>`, com o mapeamento já na mão. Ver `references/brainstorm.md`.
 5. Divisão em features. 1 feature = 1 branch com o mesmo nome em cada repo que ela toca = 1 MR por repo. Mostre a divisão e as dependências entre features. O Marcelo confirma e escolhe a ordem.

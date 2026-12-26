@@ -115,6 +115,65 @@ class TestHarnessUpgrades(unittest.TestCase):
             self.assertTrue((site_dir / "support.js").exists())
             self.assertTrue((site_dir / "canvas.json").exists())
 
+    def test_discover_commands_node_pnpm(self):
+        script = REPO / "dev/scripts/discover_commands.py"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            (root / "pnpm-lock.yaml").write_text("lockfileVersion: '9.0'\n")
+            (root / "package.json").write_text(json.dumps({
+                "scripts": {"test": "vitest run", "typecheck": "tsc --noEmit", "lint": "eslint .", "build": "vite build"}
+            }))
+            r = subprocess.run([sys.executable, str(script), str(root)], capture_output=True, text=True, check=True)
+            data = json.loads(r.stdout)
+            self.assertEqual(data["package_manager"], "pnpm")
+            self.assertEqual(data["commands"]["test"]["cmd"], "pnpm test")
+            self.assertEqual(data["commands"]["typecheck"]["cmd"], "pnpm run typecheck")
+
+    def test_worktree_collisions(self):
+        script = REPO / "dev/scripts/worktree_collisions.py"
+        with tempfile.TemporaryDirectory() as tmp:
+            wt1 = pathlib.Path(tmp) / "wt1"
+            wt2 = pathlib.Path(tmp) / "wt2"
+            wt1.mkdir(); wt2.mkdir()
+            compose = "services:\n  db:\n    container_name: app-db\n    ports:\n      - '5432:5432'\n"
+            (wt1 / "docker-compose.yml").write_text(compose)
+            (wt2 / "docker-compose.yml").write_text(compose)
+            r = subprocess.run([sys.executable, str(script), str(wt1), str(wt2)], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 1)
+            data = json.loads(r.stdout)
+            self.assertEqual(data["status"], "potential-collision")
+            kinds = {c["kind"] for c in data["collisions"]}
+            self.assertIn("host-port", kinds)
+            self.assertIn("container", kinds)
+
+    def test_gate_contract_blocks_not_run_as_pass(self):
+        script = REPO / "dev/scripts/gate_contract.py"
+        bad_md = (
+            "# Gate\n```gate-result\n"
+            + json.dumps({
+                "schema_version": 1, "gate": "final", "status": "pass", "blocking": False,
+                "checks": [{"name": "tests", "status": "not_run", "required": True}],
+                "blockers": [], "affected_files": ["a.ts"],
+            })
+            + "\n```\n"
+        )
+        r_bad = subprocess.run([sys.executable, str(script), "extract", "-"], input=bad_md, capture_output=True, text=True)
+        self.assertEqual(r_bad.returncode, 2)
+        self.assertFalse(json.loads(r_bad.stdout)["valid"])
+
+        good_md = (
+            "# Gate\n```gate-result\n"
+            + json.dumps({
+                "schema_version": 1, "gate": "final", "status": "pass", "blocking": False,
+                "checks": [{"name": "tests", "status": "pass", "required": True}],
+                "blockers": [], "affected_files": ["a.ts"],
+            })
+            + "\n```\n"
+        )
+        r_ok = subprocess.run([sys.executable, str(script), "extract", "-"], input=good_md, capture_output=True, text=True)
+        self.assertEqual(r_ok.returncode, 0)
+        self.assertTrue(json.loads(r_ok.stdout)["valid"])
+
 
 if __name__ == "__main__":
     unittest.main()
