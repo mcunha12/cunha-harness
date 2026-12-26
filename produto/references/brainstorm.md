@@ -26,7 +26,8 @@ Território, não roteiro. Nunca leia os itens como perguntas.
 | Prioridade de tela | celular, tablet ou desktop primeiro, decidido pelo usuário |
 | Orientações | por tipo de dispositivo (celular, tablet, desktop), quais orientações o produto comporta: retrato, paisagem ou as duas. Entra no primeiro lote de perguntas e vai para o `estado.md` › Orientações |
 | Propostas de UI | uma opção por solução diferente, por tela tocada, passadas pelo Impeccable, uma escolhida pelo usuário no navegador |
-| Referências | o que ele viu em outro lugar e gostou ou odiou |
+| Referências | o que ele viu em outro lugar e gostou ou odiou; consulte primeiro o Taste Vault (`python3 <skill>/scripts/taste_vault.py search <tema>`) |
+| Arquitetura de informação | para formulários, cadastros, onboardings ou menus com >6 campos: proponha 2 opções de agrupamento por **ação → consequência (valor desbloqueado)** com matriz `campo atual → seção nova` garantindo 0 campos esquecidos, antes de desenhar tela |
 | Analytics e medição | o que queremos medir para provar sucesso (KPIs, funil, adoção), quais eventos e propriedades precisam ser instrumentados (sem PII) e em qual ferramenta — fechado aqui para entrar no épico §8 e no dev |
 | Fora do escopo | o que fica de fora e o que seria falha mesmo funcionando |
 

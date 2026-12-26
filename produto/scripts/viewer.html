@@ -140,6 +140,46 @@
     font-size: 12px; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 100;
   }
   .toast.show { opacity: 1; }
+  /* Modo Apresentação (Slides) e Modo Protótipo Clicável */
+  .overlay-mode {
+    position: fixed; inset: 0; z-index: 60; background: var(--bg);
+    display: none; flex-direction: column;
+  }
+  .overlay-mode.open { display: flex; }
+  .overlay-bar {
+    height: 48px; padding: 0 16px; background: var(--surface); border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex: none;
+  }
+  .overlay-stage {
+    flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 20px; overflow: auto; gap: 14px;
+  }
+  .device-bezel {
+    background: #111827; padding: 14px; border-radius: 28px; box-shadow: 0 20px 50px rgba(0,0,0,.3);
+    position: relative; display: flex; flex-direction: column; align-items: center;
+  }
+  .device-bezel.desktop { border-radius: 12px; padding: 10px; }
+  .device-screen {
+    position: relative; background: #fff; border-radius: 18px; overflow: hidden;
+  }
+  .device-bezel.desktop .device-screen { border-radius: 6px; }
+  .device-screen iframe { display: block; border: 0; width: 100%; height: 100%; background: #fff; }
+  .hotspot {
+    position: absolute; border: 2px solid rgba(20, 184, 166, .85); background: rgba(20, 184, 166, .16);
+    border-radius: 8px; cursor: pointer; z-index: 5; transition: background .15s;
+  }
+  .hotspot:hover { background: rgba(20, 184, 166, .3); }
+  .proto-caption {
+    max-width: 640px; text-align: center; background: var(--surface); border: 1px solid var(--border);
+    padding: 10px 16px; border-radius: 10px; font-size: 13px; line-height: 1.45;
+  }
+  .slide-frame-wrap {
+    flex: 1; width: 100%; display: flex; align-items: center; justify-content: center; overflow: hidden; position: relative;
+  }
+  .slide-board {
+    transform-origin: center center; box-shadow: var(--shadow); border-radius: 10px; overflow: hidden; background: #fff;
+  }
+  .slide-board iframe { display: block; border: 0; width: 100%; height: 100%; }
 </style>
 </head>
 <body>
@@ -154,6 +194,8 @@
       <span class="zoom-label" id="zoomLabel">100%</span>
       <button class="btn" id="btnZoomIn" title="Aumentar zoom (+)">+</button>
       <button class="btn" id="btnFit" title="Ajustar à tela (0)">Ajustar</button>
+      <button class="btn" id="btnPrototype" title="Modo Protótipo Clicável (T)">Protótipo</button>
+      <button class="btn" id="btnPresent" title="Modo Apresentação / Slides (P)">Apresentar</button>
       <button class="btn" id="btnComment" title="Modo comentário (C)">Comentar</button>
       <button class="btn" id="btnPanel" title="Abrir/fechar painel lateral">Painel</button>
       <button class="btn" id="btnCopyComments" title="Copiar comentários abertos para colar no chat">Copiar threads</button>
@@ -184,6 +226,52 @@
 </div>
 <div class="toast" id="toast"></div>
 
+<!-- Modo Protótipo Clicável -->
+<div class="overlay-mode" id="protoOverlay">
+  <div class="overlay-bar">
+    <div class="brand">
+      <span id="protoTitle">Protótipo</span>
+      <select class="btn" id="protoFlowSelect" style="height:30px"></select>
+      <select class="btn" id="protoDeviceSelect" style="height:30px">
+        <option value="375x667">iPhone SE (375×667)</option>
+        <option value="440x956">iPhone Pro Max (440×956)</option>
+        <option value="768x1024">Tablet (768×1024)</option>
+        <option value="1280x720">Desktop (1280×720)</option>
+      </select>
+    </div>
+    <div class="controls">
+      <button class="btn" id="protoPrev">← Anterior</button>
+      <span class="pill" id="protoCounter">1 / 1</span>
+      <button class="btn" id="protoNext">Próximo →</button>
+      <button class="btn" id="protoClose">Fechar (Esc)</button>
+    </div>
+  </div>
+  <div class="overlay-stage">
+    <div class="device-bezel" id="protoBezel">
+      <div class="device-screen" id="protoScreen"></div>
+    </div>
+    <div class="proto-caption" id="protoCaption"></div>
+  </div>
+</div>
+
+<!-- Modo Apresentação / Slides -->
+<div class="overlay-mode" id="presentOverlay">
+  <div class="overlay-bar">
+    <div class="brand">
+      <span id="slideTitle">Apresentação</span>
+      <span class="pill" id="slideCounter">1 / 1</span>
+    </div>
+    <div class="controls">
+      <button class="btn" id="slidePrev">← Anterior</button>
+      <button class="btn" id="slideNext">Próximo →</button>
+      <button class="btn" id="slideClose">Sair (Esc)</button>
+    </div>
+  </div>
+  <div class="overlay-stage">
+    <div class="slide-frame-wrap" id="slideStage"></div>
+  </div>
+</div>
+
 <script>
 (function () {
   "use strict";
@@ -191,8 +279,14 @@
   const INLINE_FILES = window.__DC_FILES__ || null;
   const INLINE_RUNTIME = window.__DC_RUNTIME_SRC__ || null;
   const INLINE_COMMENTS = window.__DC_COMMENTS__ || null;
+  const INLINE_FLUXOS = window.__DC_FLUXOS__ || null;
 
   let canvas = null;
+  let fluxosData = null;
+  let protoFlowIdx = 0;
+  let protoStepIdx = 0;
+  let slideIdx = 0;
+  let slideList = [];
   let activePageId = null;
   let selectedBoard = null;
   let activeTab = "tweaks";
@@ -641,9 +735,170 @@
   });
   window.addEventListener("keydown", (ev) => {
     if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
+    const protoOpen = document.getElementById("protoOverlay").classList.contains("open");
+    const slideOpen = document.getElementById("presentOverlay").classList.contains("open");
+    if (ev.key === "Escape") {
+      document.getElementById("protoOverlay").classList.remove("open");
+      document.getElementById("presentOverlay").classList.remove("open");
+      return;
+    }
+    if (protoOpen) {
+      if (ev.key === "ArrowRight") stepProto(1);
+      if (ev.key === "ArrowLeft") stepProto(-1);
+      return;
+    }
+    if (slideOpen) {
+      if (ev.key === "ArrowRight" || ev.key === " ") stepSlide(1);
+      if (ev.key === "ArrowLeft") stepSlide(-1);
+      return;
+    }
     if (ev.key === "0") fitToScreen();
     if (ev.key.toLowerCase() === "c") document.getElementById("btnComment").click();
+    if (ev.key.toLowerCase() === "t") openPrototype();
+    if (ev.key.toLowerCase() === "p") openPresentation();
   });
+
+  // --- Modo Protótipo Clicável ---
+  function openPrototype() {
+    const flows = (fluxosData && fluxosData.fluxos) || [];
+    if (!flows.length) {
+      toast("fluxos.json sem passos para modo protótipo");
+      return;
+    }
+    const sel = document.getElementById("protoFlowSelect");
+    sel.innerHTML = "";
+    flows.forEach((f, idx) => {
+      const o = document.createElement("option");
+      o.value = String(idx);
+      o.textContent = `F${f.n} · ${f.titulo}`;
+      sel.appendChild(o);
+    });
+    protoFlowIdx = 0;
+    protoStepIdx = 0;
+    document.getElementById("protoOverlay").classList.add("open");
+    renderProtoStep();
+  }
+
+  function stepProto(delta) {
+    const flows = (fluxosData && fluxosData.fluxos) || [];
+    const flow = flows[protoFlowIdx];
+    if (!flow || !flow.passos.length) return;
+    protoStepIdx = Math.max(0, Math.min(flow.passos.length - 1, protoStepIdx + delta));
+    renderProtoStep();
+  }
+
+  function renderProtoStep() {
+    const flows = (fluxosData && fluxosData.fluxos) || [];
+    const flow = flows[protoFlowIdx];
+    if (!flow) return;
+    const passo = flow.passos[protoStepIdx];
+    const [w, h] = document.getElementById("protoDeviceSelect").value.split("x").map(Number);
+    const bezel = document.getElementById("protoBezel");
+    const screen = document.getElementById("protoScreen");
+    bezel.classList.toggle("desktop", w >= 1024);
+    const maxW = Math.min(window.innerWidth - 80, w);
+    const maxH = Math.min(window.innerHeight - 210, h);
+    const z = Math.min(1, maxW / w, maxH / h);
+    screen.style.width = Math.round(w * z) + "px";
+    screen.style.height = Math.round(h * z) + "px";
+    screen.innerHTML = "";
+
+    const fname = passo.comp.endsWith(".dc.html") ? passo.comp : passo.comp + ".dc.html";
+    const iframe = document.createElement("iframe");
+    iframe.style.width = w + "px";
+    iframe.style.height = h + "px";
+    iframe.style.transform = `scale(${z})`;
+    iframe.style.transformOrigin = "0 0";
+    const props = Object.assign({ w, h, estado: passo.estado || "default" }, passo.props || {});
+    if (INLINE_FILES && INLINE_FILES[fname]) {
+      iframe.srcdoc = buildStandaloneSrcdoc(fname);
+      iframe.onload = () => iframe.contentWindow && iframe.contentWindow.postMessage({ type: "dc-tweaks", props }, "*");
+    } else {
+      const qs = new URLSearchParams(Object.entries(props).map(([k, v]) => [k, String(v)])).toString();
+      iframe.src = `./${fname}?${qs}`;
+    }
+    screen.appendChild(iframe);
+
+    const hotspots = Array.isArray(passo.hotspots) && passo.hotspots.length
+      ? passo.hotspots
+      : (protoStepIdx < flow.passos.length - 1 ? [{ x: 0, y: 0, w, h, target: protoStepIdx + 1, label: "Avançar passo" }] : []);
+    hotspots.forEach(hs => {
+      const btn = document.createElement("div");
+      btn.className = "hotspot";
+      if (!Array.isArray(passo.hotspots) || !passo.hotspots.length) {
+        btn.style.cssText = "inset:0;border:none;background:transparent";
+      } else {
+        btn.style.left = Math.round(hs.x * z) + "px";
+        btn.style.top = Math.round(hs.y * z) + "px";
+        btn.style.width = Math.round(hs.w * z) + "px";
+        btn.style.height = Math.round(hs.h * z) + "px";
+      }
+      btn.title = hs.label || "Avançar";
+      btn.onclick = () => {
+        if (typeof hs.target === "number") { protoStepIdx = hs.target; renderProtoStep(); }
+        else stepProto(1);
+      };
+      screen.appendChild(btn);
+    });
+
+    document.getElementById("protoCounter").textContent = `${protoStepIdx + 1} / ${flow.passos.length}`;
+    document.getElementById("protoCaption").innerHTML = `<b>${protoStepIdx + 1}. ${passo.titulo}</b> — ${passo.legenda || ""}`;
+  }
+
+  // --- Modo Apresentação / Slides ---
+  function openPresentation() {
+    slideList = [];
+    for (const p of canvas.pages || []) {
+      const boards = pageBoards(p.id);
+      if (boards.length) slideList.push({ page: p, boardName: boards[0][0], board: boards[0][1] });
+    }
+    if (!slideList.length) return;
+    slideIdx = Math.max(0, slideList.findIndex(s => s.page.id === activePageId));
+    document.getElementById("presentOverlay").classList.add("open");
+    renderSlide();
+  }
+
+  function stepSlide(delta) {
+    if (!slideList.length) return;
+    slideIdx = Math.max(0, Math.min(slideList.length - 1, slideIdx + delta));
+    renderSlide();
+  }
+
+  function renderSlide() {
+    const s = slideList[slideIdx];
+    if (!s) return;
+    document.getElementById("slideTitle").textContent = `${canvas.title || ""} · ${s.page.name}`;
+    document.getElementById("slideCounter").textContent = `${slideIdx + 1} / ${slideList.length}`;
+    const host = document.getElementById("slideStage");
+    host.innerHTML = "";
+    const availW = host.clientWidth - 40;
+    const availH = host.clientHeight - 40;
+    const z = Math.max(0.15, Math.min(1, availW / s.board.w, availH / s.board.h));
+    const box = document.createElement("div");
+    box.className = "slide-board";
+    box.style.width = Math.round(s.board.w * z) + "px";
+    box.style.height = Math.round(s.board.h * z) + "px";
+    const iframe = document.createElement("iframe");
+    iframe.style.width = s.board.w + "px";
+    iframe.style.height = s.board.h + "px";
+    iframe.style.transform = `scale(${z})`;
+    iframe.style.transformOrigin = "0 0";
+    if (INLINE_FILES) iframe.srcdoc = buildStandaloneSrcdoc(s.boardName);
+    else iframe.src = "./" + s.boardName;
+    box.appendChild(iframe);
+    host.appendChild(box);
+  }
+
+  document.getElementById("btnPrototype").onclick = openPrototype;
+  document.getElementById("btnPresent").onclick = openPresentation;
+  document.getElementById("protoClose").onclick = () => document.getElementById("protoOverlay").classList.remove("open");
+  document.getElementById("slideClose").onclick = () => document.getElementById("presentOverlay").classList.remove("open");
+  document.getElementById("protoPrev").onclick = () => stepProto(-1);
+  document.getElementById("protoNext").onclick = () => stepProto(1);
+  document.getElementById("protoFlowSelect").onchange = (ev) => { protoFlowIdx = Number(ev.target.value); protoStepIdx = 0; renderProtoStep(); };
+  document.getElementById("protoDeviceSelect").onchange = renderProtoStep;
+  document.getElementById("slidePrev").onclick = () => stepSlide(-1);
+  document.getElementById("slideNext").onclick = () => stepSlide(1);
 
   async function init() {
     if (INLINE_CANVAS) {
@@ -651,6 +906,14 @@
     } else {
       const r = await fetch("./canvas.json", { cache: "no-store" });
       canvas = await r.json();
+    }
+    if (INLINE_FLUXOS) {
+      fluxosData = INLINE_FLUXOS;
+    } else {
+      try {
+        const rf = await fetch("./fluxos.json", { cache: "no-store" });
+        if (rf.ok) fluxosData = await rf.json();
+      } catch (_) {}
     }
     document.title = canvas.title || "Design Canvas";
     document.getElementById("docTitle").textContent = canvas.title || "Design Canvas";

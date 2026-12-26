@@ -9,4 +9,5 @@ cp "$root"/project/*.dc.html "$root"/project/canvas.json "$site"/
 cp "$runtime" "$site"/support.js
 cp "$SCRIPT_DIR/viewer.html" "$site"/index.html
 [ -f "$root/comments.json" ] && cp "$root/comments.json" "$site"/comments.json || true
+[ -f "$root/fluxos.json" ] && cp "$root/fluxos.json" "$site"/fluxos.json || true
 echo "{\"pranchas\":$(ls "$site"/*.dc.html | wc -l | tr -d ' ')}"
