@@ -75,7 +75,7 @@ Direção do Impeccable no brief: as 5 linhas de direção do `estado.md` e, por
 1. Componentes de lista e detalhe ganham a prop `carga`, enum `"normal"|"stress"`, padrão `"normal"`.
 2. Dados de stress: 8 ou mais grupos (cursos, produtos), 15 ou mais itens, vários grupos com 3 ou 4 itens, 1 grupo vazio, uma pessoa com nome e e-mail longos que aparece em 9 ou mais itens, e a pessoa com dois papéis quando o pedido tem papéis.
 3. Regras de excesso, decididas por mim e registradas no épico §7 ("Muitos <itens> (decisões minhas, telas no F<n>)"): limite de etiquetas por linha com "+N", corte com reticências, quebra em até 2 linhas, lista que rola com cabeçalho e rodapé fixos, só o primeiro grupo aberto, iniciais do avatar.
-4. Confira, depois do stress, um fluxo normal que usa os mesmos componentes: a prop nova não pode mudar o que já estava aprovado.
+4. Confira, depois do stress, um fluxo normal que usa os mesmos componentes rodando `python3 <skill>/scripts/visual_diff.py <workspace>/qa/r1 <workspace>/qa/r2 --esperados F<n_stress> --diff-dir <workspace>/qa/diff-stress` (0 tokens): a prop nova não pode alterar nenhuma prancha normal já aprovada.
 
 ## 7. QA local
 
@@ -87,7 +87,7 @@ Direção do Impeccable no brief: as 5 linhas de direção do `estado.md` e, por
    - Dispare `prompts/roast-ui.md` (Opus, Passada 1) sobre os PNGs e componentes, **sem passar o épico**, e salve o retorno em `<workspace>/qa/r1/roast.md`.
    - Dispare `prompts/qa-fix.md` (Opus), um agente por dono de arquivos, em paralelo. Passe a cada agente o `medidas.json`, o `impeccable.txt` e o `roast.md` da rodada. Aceite o retorno só com a lista de PNGs abertos cobrindo os fluxos do agente. Faltou PNG: devolva ao agente a lista que falta (`SendMessage`).
 6. Rodada 2 (re-render + Roast Passada 2):
-   - Rode o passo 2 e o passo 4 com o filtro dos fluxos e componentes corrigidos.
+   - Rode o passo 2 e o passo 4 com o filtro dos fluxos e componentes corrigidos. Se houver rodada anterior (`qa/r1`), rode `python3 <skill>/scripts/visual_diff.py <workspace>/qa/r1 <workspace>/qa/r2 --esperados <filtro> --diff-dir <workspace>/qa/r2/diff` para detectar regressão visual inesperada em 0 tokens.
    - Dispare `prompts/roast-ui.md` (Opus, Passada 2) sobre os PNGs já enxutos para cortar o lixo restante e salve em `<workspace>/qa/r2/roast.md`. Se houver cortes aplicáveis, dispare `prompts/qa-fix.md` só nos arquivos afetados e faça a verificação filtrada.
    - Abra com Read os PNGs das telas mudadas e confira você mesmo todas as pranchas delas.
 7. Teto de 2 rodadas por lote. Depois da 2ª, só verificação: render filtrado da prancha corrigida, sem agente, gravado no `estado.md`. Render completo ou agente novo depois da 2ª é a 3ª rodada e precisa do usuário. Lote é o conjunto de telas de uma mesma leva de agentes de UI: o canvas inicial é um lote, o cenário de stress é outro, cada pedido de mudança do usuário é outro.

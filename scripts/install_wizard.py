@@ -442,6 +442,7 @@ def main():
     parser.add_argument("--wizard", action="store_true", help="Força o wizard interativo")
     parser.add_argument("--describe", action="store_true", help="Imprime opções e runtimes detectados em JSON (para IAs)")
     parser.add_argument("--sync", action="store_true", help="Re-sincroniza runtimes já instalados usando harness-models.json")
+    parser.add_argument("--shared-state", action="store_true", help="Unifica estado/memória em ~/.cunha-harness/ entre Claude, Gemini e Codex")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--sem-deps", action="store_true")
     parser.add_argument("--sem-impeccable", action="store_true")
@@ -494,6 +495,14 @@ def main():
 
     for t in selected:
         install_target(t, models_by_target[t], args.mode, args.dry_run, args.sem_deps, args.sem_impeccable)
+
+    if args.shared_state:
+        sync_script = REPO_DIR / "scripts" / "sync_state.py"
+        if sync_script.exists():
+            cmd = [sys.executable, str(sync_script), "link", "--targets", ",".join(selected)]
+            if args.dry_run:
+                cmd.append("--dry-run")
+            subprocess.run(cmd, check=False)
     return 0
 
 

@@ -99,6 +99,7 @@ Teto de tokens: `budget_tokens` do `plan.json`, padrão 6.800.000 (p90 de 61 fea
 | `scripts/devqueue.py` | fila persistente em Markdown (`~/.claude/dev/queue/*.md`) com disparo automático ao liberar recurso |
 | `scripts/discover_commands.py` | catálogo estático de comandos (`test`, `lint`, `typecheck`, `build`) em 0 tokens |
 | `scripts/worktree_collisions.py` | detecção estática de colisões de porta/container entre worktrees paralelas em 0 tokens |
+| `scripts/preflight_env.py` | checa envs faltando em `.env.example`/`.env` e no diff antes do build/QA (0 tokens, sem expor valores) |
 | `scripts/gate_contract.py` | valida o bloco estruturado `gate-result` e barra falso-positivo com checks `not_run` |
 | `prompts/plan-feature.md` | plano da feature inteira |
 | `prompts/task.md` | implementação de uma task |

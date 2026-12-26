@@ -86,61 +86,43 @@ Monte um bloco de texto com:
 - `overlay`: rode `python3 ~/.claude/skills/code-guard/scripts/overlay.py match <repo>`. Com resultado, leia `<dir>/<file>` e acrescente as regras da empresa a `conventions`.
 - `diff_path`: salve o diff em `<scratchpad>/master-review/<run>/diff.patch` e passe o caminho. Não cole diff grande no prompt.
 
-### 3. Roteamento
+### 3. Roteamento determinístico (`smart_route.py` — 0 tokens)
 
-Decida os agentes e imprima a tabela `agente → motivo` / `pulado porque`.
+Rode `python3 ~/.claude/skills/master-review/scripts/smart_route.py --repo <repo> --base <base> [--uncommitted]`. Ele analisa o diff em <100 ms e devolve:
+- `pods`: até **5 Review Pods** coesos (1 leitura do diff por pod em vez de 18 subagentes repetindo o mesmo diff — ~55% menos tokens):
+  1. `core-design` (`clean`, `dry`, `legibilidade`, `tipagem` + `modularidade`/`arquitetura` em diffs ≥8 arquivos)
+  2. `seguranca-contratos` (`seguranca`, `contratos`, `ia`)
+  3. `dados-runtime` (`queries`, `migrations`, `resiliencia`, `observabilidade`)
+  4. `ui-experiencia` (`front`, `a11y`, `ux` — roda com os prints e `dom_audit` do passo 8b)
+  5. `adversarial` (`roast`, `spec`, `test-audit` — sem overlay/conventions, preservando co-assinatura independente)
+- `dedicated_overrides`: temas críticos (auth, dinheiro, migration, contrato) que saem do pod e rodam em **subagent dedicado** com o esforço do override.
+- `code_guard_domains`: domínios exatos da `code-guard` (elimina `domain_missed`).
 
-| Agente | Roda quando |
-|---|---|
-| seguranca, legibilidade, comentarios, clean, dry, escopo | sempre que houver código-fonte no escopo |
-| test-audit | arquivos de `src` ou de teste mudaram |
-| tipagem | linguagem tipada (TS, Python anotado) |
-| resiliencia, observabilidade | código server-side (Nest, Express, workers, consumers) ou client HTTP |
-| front, a11y | componentes, páginas, estilos, JSX/TSX |
-| contratos | controllers/rotas, DTOs, schemas (zod, class-validator, Pydantic), OpenAPI, clients HTTP, props host→remote de Module Federation, eventos de fila |
-| queries | ORM, SQL, repositories, handlers que tocam banco, cache, chamadas HTTP em sequência |
-| migrations | diretório de migrations ou schema do ORM (`schema.prisma`, `alembic/`, `migrations/`) |
-| ia | import de SDK de LLM, arquivos de prompt, MCP, ou `repo_role` de IA |
-| modularidade | arquivo/módulo novo, import novo entre módulos, ou mais de ~10 arquivos |
-| arquitetura | gatilho da modularidade, dependência nova em manifesto (`package.json`, `pyproject.toml`), ou mecanismo novo (client, fila, cache, cron, estado global) |
-| ux | componentes, páginas, estilos, JSX/TSX. Roda depois do passo 8b, com os prints |
-| roast | full: sempre que houver código-fonte. Lean: só com `--roast` |
+`review-comentarios` não dispara subagent no scan: é coberto pelo `static_scan.py` (passo 3b) e limpo pelo fixer no passo 11. Aplique `skip_agents`, `--only` e `--skip` sobre a saída do `smart_route.py`. Com `--curto`, rodam só os temas de `--only` + pod `adversarial` + checagens determinísticas + QA do 8b.
 
-Aplique `skip_agents`, `--only` e `--skip` depois da tabela. Com `--curto`, a tabela não roda: a lista é a de `--only` mais spec, roast e test-audit.
+### 3b. Checagens determinísticas (todo modo — 0 tokens)
 
-### 3b. Checagens determinísticas (todo modo)
+Antes de qualquer subagent LLM, rode em sequência:
+1. `python3 ~/.claude/skills/code-guard/scripts/diff_checks.py run --repo <repo> --base <base> [--uncommitted]` (régua afrouxada + checagens aprendidas).
+2. `python3 ~/.claude/skills/master-review/scripts/static_scan.py --repo <repo> --base <base> [--uncommitted]` (21 regras calibradas pelo ledger: segredos, XSS, SQLi, locks de migration, `SELECT *`, `async forEach`, `catch` vazio, `@Body() any`, `any`/`as`, `console.log`/PII em log, `<img>` sem `alt`, `<div onClick>` sem teclado, `outline: none`, imports pesados, banners/TODOs sem dono e ternários aninhados).
 
-Antes do scan, rode `python3 ~/.claude/skills/code-guard/scripts/diff_checks.py run --repo <repo> --base <base> [--uncommitted]`. Os achados (régua afrouxada: `@ts-ignore`, `eslint-disable` sem motivo, teste com `skip`/`only`, cobertura reduzida, lint ou `strict` afrouxado, e as checagens aprendidas) entram direto na coleta como MAJOR `confirmado`, nível de prova 2. Passe a lista aos especialistas: eles não reportam de novo o que a checagem já pegou.
+Todos os achados entram direto na coleta como `confirmado` (nível de prova 2) e **pulam a verificação LLM do passo 8**. Passe o resumo desses achados aos pods para que não gastem tokens repetindo o que o scanner estático já pegou.
 
-### 4. Scan em paralelo
+### 4. Scan em paralelo (Review Pods)
 
-Numa única mensagem, uma chamada Agent por especialista, com `model` e `effort` da tabela de modelos e `subagent_type: "general-purpose"`. Prompt de cada uma:
-
-```
-Você é o especialista review-<tema>. Use a Skill tool para carregar a skill "review-<tema>" e siga-a.
-Modo: subagent do master-review. Não altere código. Não pergunte nada.
-Context packet:
-<packet>
-Diff: leia <diff_path>. Arquivos do seu escopo: <lista>.
-Referências compartilhadas: ~/.claude/skills/master-review/references/
-Devolva SOMENTE o bloco ```json do output contract (sem o markdown).
-```
+Numa única mensagem, dispare **1 subagent por pod ativo** (mais 1 subagent dedicado por tema em `dedicated_overrides`), com `model` e `effort` da tabela de modelos e `subagent_type: "general-purpose"`. Cada pod lê `diff_path` uma única vez, aplica os checklists das skills `review-*` do pod e devolve SOMENTE o bloco ```` ```json ```` do output contract preservando o prefixo/agente original de cada achado (`SEG`, `CTR`, `RES`, `A11Y`, `CLN`, etc.).
 
 Com `--lean`, acrescente ao prompt: "Modo lean: devolva só achados BLOCKER e MAJOR."
 
-escopo: acrescente ao prompt a fonte do pedido, na ordem da skill: spec, task e `done_when` do /dev, descrição do MR ou mensagens de commit.
+O pod `adversarial` (`roast` + `spec` + `test-audit` Mode B leitura) vai sem `conventions` e sem overlay (mantendo independência para co-assinatura) e recebe a `spec.md` quando `--spec` for passado.
 
-roast: `model: "haiku"`, `effort: "medium"`. O context packet vai sem `conventions` e sem overlay: o roast lê o diff como revisor externo. Acrescente a spec da feature quando houver.
+Diff com mais de ~1.500 linhas: fatie por grupos de arquivos coesos (mesmo diretório/feature) e dispare um subagent por fatia do mesmo pod. O teto é 20 subagents simultâneos.
 
-Diff com mais de ~1.500 linhas: fatie por grupos de arquivos coesos (mesmo diretório/feature) e dispare um subagent por fatia do mesmo especialista. O teto é 20 subagents simultâneos. Acima disso, rode em ondas.
-
-front e a11y: acrescente ao prompt "Viewports de referência, nesta ordem: iPhone SE (375×667), iPhone 18 Pro Max (440×956), tablet baixa resolução (768×1024), tablet alta resolução (1024×1366), desktop baixa resolução (1280×720) e desktop alta resolução (1920×1080), nas orientações que o produto comporta (a spec diz quais; sem spec, retrato e paisagem). Avalie layout, overflow, texto cortado e alvos de toque em cada um. Qualquer render no navegador é headless."
-
-test-audit: dispare um subagent `model: "haiku"`, `effort: "medium"` que carrega a skill `test-audit` e roda o **Mode B (conference gate)** só em modo leitura: itens 1, 3 e 4 (ordem dos commits, fixtures com PII, classificação de cada teste adicionado ou alterado). Chamado pelo /dev, o item 1 fica fora: no /dev os testes entram no fim da feature, depois do código. Ele não roda testes e não edita. O resultado passa pelo adapter de `references/test-audit-adapter.md`.
+Pod `ui-experiencia` (`front`, `a11y`, `ux`): recebe os prints + `dom_audit` + `console_errors` + `failed_requests` gerados pelo `mobile_flow.py` no passo 8b (zero achismo em screenshot para overflow, alvo <44px, fonte <11px ou `<img>` sem `alt`/dimensões).
 
 ### 4b. Eixo Spec (com `--spec`)
 
-Dispare um agente `model: "haiku"`, `effort: "medium"`, com o prompt de `references/spec-review.md`, a spec e o diff. Ele lista requisito faltando, escopo a mais e implementação errada, cada um citando a linha da spec. Prefixo `SPEC`. O relatório tem uma seção própria "Spec": esses achados não entram na dedup com os especialistas. BLOCKER e MAJOR do Spec passam pela verificação do passo 8.
+Quando não coberto pelo pod `adversarial` (ou com `--curto`), dispare `references/spec-review.md` conferindo requisito faltando, escopo a mais, implementação errada e eventos de analytics da §8/§6, cada um citando a linha da spec. Prefixo `SPEC`. BLOCKER e MAJOR passam pela verificação do passo 8.
 
 ### 5. Coleta e validação
 
@@ -156,9 +138,9 @@ Mesmo arquivo, linhas sobrepostas e mesma causa raiz → um achado. O dono vem d
 
 Quando dois agentes pedem coisas opostas no mesmo trecho (dry quer extrair, legibilidade quer inline; front quer memo, legibilidade vê ruído), decida com uma frase de justificativa ou registre como trade-off no relatório e não gere task de correção para ele.
 
-### 8. Verificação (obrigatória)
+### 8. Verificação em lote (obrigatória para achados LLM)
 
-Para cada BLOCKER e MAJOR, um agente Haiku `medium` abre o arquivo e monta o pacote de evidência: `arquivo:linha`, o trecho, caller, callee e config relevantes, e o caso que tornaria o achado falso. O orquestrador (Opus `medium`) julga só pelo pacote, sem abrir arquivo, e confirma. Pacote insuficiente: pede ao mesmo Haiku (SendMessage) o trecho que falta. Resultado por achado: `confirmado`, `rebaixado para <nível>` ou `descartado`, sempre com o motivo em uma linha. Achado de tema com override: dispare 1 agente Opus com o esforço do override para verificar os achados daquele tema, com a mesma escada de prova.
+Achados de `diff_checks.py` e `static_scan.py` já entram confirmados (nível 2) e pulam esta etapa. Para os BLOCKER e MAJOR restantes vindos dos pods, dispare **1 único agente coletor por repo** (`model: "haiku"`, `effort: "medium"`) em lote — nunca 1 agente por achado — para montar o pacote de evidência (`arquivo:linha`, trecho, caller/callee/config e contra-exemplo). O orquestrador (Opus `medium`) julga todos pelo pacote, sem abrir arquivo, e confirma. Pacote insuficiente: retome o mesmo coletor (SendMessage). Achado de tema com override dedicado: o próprio agente Opus do override já devolve verificado.
 
 Registre o nível de prova (`proof_level`, escada em `references/severity-rubric.md`):
 
@@ -218,6 +200,7 @@ Com `--lean`, o relatório tem só: veredito, achados BLOCKER/MAJOR por arquivo 
 8. Agentes executados, pulados e com falha, com motivo.
 9. Handoffs não resolvidos.
 10. Seção "Correção" (preenchida no passo 11).
+11. Bloco final padronizado ```` ```gate-result ```` (`schema_version: 1`, `gate`, `status: pass|warn|fail|not_run`, `blocking`, `checks[]`, `blockers[]`, `affected_files[]`), validado por `~/.claude/skills/dev/scripts/gate_contract.py`. Para calibrar o harness periodicamente, rode `python3 ~/.claude/skills/master-review/scripts/review_stats.py`.
 
 ### 9b. Ledger (todo modo, inclusive `--report-only` e `--lean`)
 

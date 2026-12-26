@@ -217,6 +217,67 @@ def _run_step(page, out, step):
     return {**step, "ok": True}
 
 
+DOM_AUDIT_JS = """(() => {
+  const isMobile = %s;
+  const overflow = document.documentElement.scrollWidth > window.innerWidth;
+  const smallTargets = [];
+  if (isMobile) {
+    for (const el of document.querySelectorAll('a,button,input,select,[role="button"]')) {
+      const r = el.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0 && (r.width < 44 || r.height < 44)) {
+        smallTargets.push({tag: el.tagName.toLowerCase(), text: (el.innerText || el.getAttribute('aria-label') || '').trim().slice(0, 40), w: Math.round(r.width), h: Math.round(r.height)});
+        if (smallTargets.length >= 10) break;
+      }
+    }
+  }
+  const imgsNoAlt = [];
+  const imgsNoDims = [];
+  for (const img of document.querySelectorAll('img')) {
+    const r = img.getBoundingClientRect();
+    if (r.width === 0 && r.height === 0) continue;
+    if (!img.hasAttribute('alt')) imgsNoAlt.push((img.getAttribute('src') || '').split('?')[0].slice(0, 80));
+    const st = getComputedStyle(img);
+    if (!img.hasAttribute('width') && !img.hasAttribute('height') && (!st.aspectRatio || st.aspectRatio === 'auto')) {
+      imgsNoDims.push((img.getAttribute('src') || '').split('?')[0].slice(0, 80));
+    }
+  }
+  const smallFonts = [];
+  for (const el of document.querySelectorAll('p,span,a,button,li,label,td,th')) {
+    if (!el.innerText || !el.innerText.trim()) continue;
+    const r = el.getBoundingClientRect();
+    if (r.width === 0 || r.height === 0) continue;
+    const fs = parseFloat(getComputedStyle(el).fontSize || '16');
+    if (fs > 0 && fs < 11) {
+      smallFonts.push({text: el.innerText.trim().slice(0, 30), px: Math.round(fs * 10) / 10});
+      if (smallFonts.length >= 10) break;
+    }
+  }
+  return {horizontal_overflow: overflow, small_targets: smallTargets, imgs_without_alt: imgsNoAlt.slice(0, 10), imgs_without_dimensions: imgsNoDims.slice(0, 10), small_fonts: smallFonts};
+})()"""
+
+
+def collect_telemetry(events):
+    console_errors = []
+    failed_requests = []
+    for ev in events:
+        method = ev.get("method")
+        params = ev.get("params") or {}
+        if method == "Runtime.consoleAPICalled" and params.get("type") == "error":
+            args = [str(a.get("value", a.get("description", ""))) for a in params.get("args", [])]
+            console_errors.append(" ".join(args)[:300])
+        elif method == "Runtime.exceptionThrown":
+            det = params.get("exceptionDetails") or {}
+            msg = det.get("text") or (det.get("exception") or {}).get("description", "exception")
+            console_errors.append(str(msg)[:300])
+        elif method == "Network.responseReceived":
+            resp = params.get("response") or {}
+            status = resp.get("status", 0)
+            if isinstance(status, int) and status >= 400:
+                url = str(resp.get("url", "")).split("?", 1)[0][:200]
+                failed_requests.append({"url": url, "status": status})
+    return console_errors[:10], failed_requests[:10]
+
+
 def run(url, out, device, steps, orientacao=None):
     os.makedirs(out, exist_ok=True)
     spec = orientar(DEVICES[device], orientacao)
@@ -226,6 +287,8 @@ def run(url, out, device, steps, orientacao=None):
         ws = WebSocket(page_ws_url(port))
         page = Page(ws)
         page.call("Page.enable")
+        page.call("Runtime.enable")
+        page.call("Network.enable")
         page.call("Emulation.setDeviceMetricsOverride", width=spec["width"], height=spec["height"],
                   deviceScaleFactor=spec["dpr"], mobile=spec["mobile"])
         if spec["mobile"]:
@@ -234,9 +297,15 @@ def run(url, out, device, steps, orientacao=None):
         page.call("Page.navigate", url=url)
         page.wait_event("Page.loadEventFired")
         results = [run_step(page, out, s) for s in (steps or [{"shot": "inicial"}])]
+        dom_audit = page.evaluate(DOM_AUDIT_JS % ("true" if spec["mobile"] else "false")) or {}
+        console_errors, failed_requests = collect_telemetry(page.events)
         report = {"device": device, "orientacao": "paisagem" if spec["width"] > spec["height"] else "retrato", "url": url,
                   "viewport": {"width": spec["width"], "height": spec["height"], "dpr": spec["dpr"]},
-                  "scroll_width": page.evaluate("document.documentElement.scrollWidth"), "steps": results}
+                  "scroll_width": page.evaluate("document.documentElement.scrollWidth"),
+                  "dom_audit": dom_audit,
+                  "console_errors": console_errors,
+                  "failed_requests": failed_requests,
+                  "steps": results}
     finally:
         if ws:
             ws.close()
@@ -264,7 +333,13 @@ def main(argv=None):
         with open(args.steps) as f:
             steps = json.load(f)
     report = run(args.url, args.out, args.device, steps, args.orientacao)
-    print(json.dumps({"scroll_width": report["scroll_width"], "viewport": report["viewport"]}))
+    print(json.dumps({
+        "scroll_width": report["scroll_width"],
+        "viewport": report["viewport"],
+        "console_errors": len(report.get("console_errors", [])),
+        "failed_requests": len(report.get("failed_requests", [])),
+        "dom_audit": report.get("dom_audit", {}),
+    }, ensure_ascii=False))
     return 0
 
 
