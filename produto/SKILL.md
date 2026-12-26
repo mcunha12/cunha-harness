@@ -105,7 +105,8 @@ Siga `references/brainstorm.md`. O passo seguinte é sempre a Fase 3.
 ### Fase 3 — Épico
 
 1. Escreva `<workspace>/epico.md` por `references/epico.md`.
-2. Avise em 1 linha que um revisor lê o épico e que pode voltar 1 vez com perguntas. Dispare em paralelo `prompts/builder-check.md` (Opus) e `prompts/persona-stress.md` (Opus — simula 3 personas adversárias percorrendo os fluxos para cortar fricção e jargão antes das telas).
+2. **Gate determinístico antes do LLM (0 tokens)**: rode `python3 <skill>/scripts/epico_audit.py <workspace>/epico.md` e corrija qualquer erro de estrutura, rastreabilidade (`US → RN → F#`) ou PII antes de disparar agentes.
+3. **Gate probabilístico**: avise em 1 linha que revisores leem o épico e que pode voltar 1 vez com perguntas. Dispare em paralelo `prompts/builder-check.md` (Opus — focado em contradições, qualidade semântica da hipótese/guardrails e fallback de IA) e `prompts/persona-stress.md` (Opus — simula 3 personas adversárias percorrendo os fluxos para cortar fricção e jargão antes das telas).
 3. Separe o retorno em 4 pilhas:
    - já respondido: a resposta entra no épico;
    - menor: decido e marco "(Decisão minha.)";

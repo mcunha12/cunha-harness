@@ -18,10 +18,11 @@ Ative quando a iniciativa envolver página pública, landing page, página de pr
 3. **FAQ com `application/ld+json` (`FAQPage` + `SoftwareApplication`/`Product`)**: perguntas reais de busca respondidas em 2–3 frases diretas.
 4. **`llms.txt` na raiz pública**: resumo estruturado em Markdown com links canônicos das páginas principais, preços, documentação e casos de uso.
 
-## 3. Validação determinística (0 tokens)
+## 3. Validação em 2 etapas (Determinístico → Probabilístico)
 
-Rode antes de entregar:
-```bash
-python3 <skill>/scripts/geo_seo_check.py <index.html ou pasta_site>
-```
-Zero `fail` nos itens obrigatórios (`h1`, `title`, `meta_description`, `og_tags`, `json_ld`, `imgs_alt`, `llms_txt` para pasta de site).
+1. **Determinístico (0 tokens)**: rode antes de revisar copy ou publicar:
+   ```bash
+   python3 <skill>/scripts/geo_seo_check.py <index.html ou pasta_site>
+   ```
+   Zero `fail` nos itens obrigatórios (`h1`, `title`, `meta_description`, `og_tags`, `json_ld`, `imgs_alt`, `llms_txt` para pasta de site).
+2. **Probabilístico (depois que o script zerar)**: avalie semanticamente se (a) o `H1` + subtítulo deixam claro o diferencial e convertem em 5 segundos, (b) as 3 maiores objeções de preço/adoção estão respondidas perto do CTA, e (c) o FAQ e a tabela comparativa respondem perguntas reais de forma citável por ChatGPT/Claude/Gemini/Perplexity.
