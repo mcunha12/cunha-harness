@@ -4,8 +4,8 @@ Roda quando a feature começa: `devstate.py phase <dir> planning`. Nunca roda an
 
 1. Revalidação. Cruze os arquivos que as features anteriores alteraram (`git diff --name-only` das branches delas) com o mapeamento desta feature. Com interseção, as decisões da spec que dependem desses arquivos voltam ao Marcelo.
 2. Branches. Crie `feat/<slug>` em cada repo a partir da base e registre em `state.json`.
-3. Baseline de falhas. Rode uma vez, na base, os testes da área que a feature toca (via `heavy_lock.sh`, workers limitados). Grave os que já falham: `devstate.py baseline <dir> '<json-list>'`. Task, testes finais e gate não reinvestigam essas falhas.
-4. Plano. Dispare 1 agente com `prompts/plan-feature.md`. Ele lê o código uma vez e grava `plan.json`, `plan.md` e o `steps.json` de cada task com UI. O baseline e o plano podem rodar na mesma mensagem. Modelo:
+3. Baseline de falhas. Use os comandos descobertos por `scripts/discover_commands.py` (nunca chute `npm` vs `pnpm` ou nome de script). Rode uma vez, na base, os testes da área que a feature toca (via `heavy_lock.sh`, workers limitados). Grave os que já falham: `devstate.py baseline <dir> '<json-list>'`. Task, testes finais e gate não reinvestigam essas falhas.
+4. Plano. Dispare 1 agente com `prompts/plan-feature.md` passando o JSON do `discover_commands.py` para que toda task já nasça com o comando exato de verificação. Ele lê o código uma vez e grava `plan.json`, `plan.md` e o `steps.json` de cada task com UI. O baseline e o plano podem rodar na mesma mensagem. Modelo:
    - trilha curta: o mapeamento da Fase 1 cita até 5 arquivos num repo só e a spec não toca tema de risco 4 ou 5 (tabela abaixo). Plano em `sonnet` `medium`. Grave a decisão com o motivo;
    - senão, `opus` `high`.
 5. Conferência. Leia o `plan.json`:

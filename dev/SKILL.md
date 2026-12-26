@@ -15,6 +15,7 @@ A sessão principal é o orquestrador. Ela guarda o estado, dispara os agentes e
 | Comando | Efeito |
 |---|---|
 | `/dev <pedido>` | Fase 1 para todas as features do pedido, depois a primeira feature. |
+| `/dev --fast <pedido>` | Fast-track para mudança trivial (≤3 arquivos, 1 repo, sem risco 4–5). Ver `references/fast-track.md`. |
 | `/dev` | Lista as features em `~/.claude/dev/features/`: fase, repos, último checkpoint. |
 | `/dev queue` | Lista a fila em Markdown (`~/.claude/dev/queue/`) de prompts aguardando recurso. |
 | `/dev stop` | Para a feature ativa com segurança. Ver `references/pause-resume.md`. |
@@ -94,7 +95,11 @@ Teto de tokens: `budget_tokens` do `plan.json`, padrão 6.800.000 (p90 de 61 fea
 | `references/state-layout.md` | pastas e schemas de `plan.json` e `state.json` |
 | `references/pause-resume.md` | `/dev stop` e `/dev resume` |
 | `references/multi-topic-queue.md` | roteamento tema X vs. tema Y no mesmo chat e fila em `.md` sem recurso |
+| `references/fast-track.md` | modo `/dev --fast` (trilha enxuta ≤3 arquivos com promoção automática) |
 | `scripts/devqueue.py` | fila persistente em Markdown (`~/.claude/dev/queue/*.md`) com disparo automático ao liberar recurso |
+| `scripts/discover_commands.py` | catálogo estático de comandos (`test`, `lint`, `typecheck`, `build`) em 0 tokens |
+| `scripts/worktree_collisions.py` | detecção estática de colisões de porta/container entre worktrees paralelas em 0 tokens |
+| `scripts/gate_contract.py` | valida o bloco estruturado `gate-result` e barra falso-positivo com checks `not_run` |
 | `prompts/plan-feature.md` | plano da feature inteira |
 | `prompts/task.md` | implementação de uma task |
 | `prompts/final-tests.md` | testes finais de um repo |
