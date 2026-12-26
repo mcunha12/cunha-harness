@@ -174,6 +174,57 @@ class TestHarnessUpgrades(unittest.TestCase):
         self.assertEqual(r_ok.returncode, 0)
         self.assertTrue(json.loads(r_ok.stdout)["valid"])
 
+    def test_preflight_env_detects_missing_keys_without_values(self):
+        script = REPO / "dev/scripts/preflight_env.py"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            (root / ".env.example").write_text("DATABASE_URL=\nSECRET_TOKEN=\n")
+            (root / ".env").write_text("DATABASE_URL=postgres://local\n")
+            r = subprocess.run([sys.executable, str(script), str(root)], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 1)
+            data = json.loads(r.stdout)
+            self.assertFalse(data["ok"])
+            self.assertEqual(data["missing_from_local"], ["SECRET_TOKEN"])
+            self.assertNotIn("postgres://local", r.stdout)
+
+    def test_qa_events_captures_sanitized_telemetry(self):
+        script = REPO / "dev/scripts/qa_events.py"
+        with tempfile.TemporaryDirectory() as tmp:
+            d = pathlib.Path(tmp)
+            plan_file = d / "in-plan.json"
+            plan_file.write_text(json.dumps({"escopo": "x", "fora_do_escopo": [], "checks": [{"id": "c1", "viewport": "se"}]}))
+            subprocess.run([sys.executable, str(script), "plan", str(d), str(plan_file)], check=True)
+            ev = json.dumps({
+                "type": "step_end", "id": "c1", "viewport": "se", "ok": False, "causa": "app", "erro": "500",
+                "console_errors": ["TypeError: boom"],
+                "failed_requests": [{"method": "POST", "url": "/api/pay?token=secret", "status": 500}],
+            })
+            subprocess.run([sys.executable, str(script), "event", str(d), ev], check=True)
+            st = json.loads(subprocess.run([sys.executable, str(script), "status", str(d)], capture_output=True, text=True, check=True).stdout)
+            self.assertEqual(st["falhas"][0]["console_errors"], ["TypeError: boom"])
+            self.assertEqual(st["falhas"][0]["failed_requests"][0]["path"], "/api/pay")
+            self.assertNotIn("secret", json.dumps(st))
+
+    def test_visual_diff_flags_unexpected_regression(self):
+        script = REPO / "produto/scripts/visual_diff.py"
+        with tempfile.TemporaryDirectory() as tmp:
+            r1 = pathlib.Path(tmp) / "r1"
+            r2 = pathlib.Path(tmp) / "r2"
+            r1.mkdir(); r2.mkdir()
+            # Cria 2 PNGs 1x1 válidos (um igual, outro diferente)
+            import base64
+            png_white = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==")
+            png_black = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==")
+            (r1 / "F1-SE.png").write_bytes(png_white)
+            (r2 / "F1-SE.png").write_bytes(png_black)  # regressão inesperada
+            (r1 / "F9-SE.png").write_bytes(png_white)
+            (r2 / "F9-SE.png").write_bytes(png_black)  # esperado mudar
+            r = subprocess.run([sys.executable, str(script), str(r1), str(r2), "--esperados", "F9"], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 1)
+            data = json.loads(r.stdout)
+            self.assertEqual(data["regressoes_inesperadas"], 1)
+            self.assertEqual(data["unexpected"][0]["prancha"], "F1-SE.png")
+
 
 if __name__ == "__main__":
     unittest.main()

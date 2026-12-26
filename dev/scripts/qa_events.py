@@ -19,12 +19,28 @@ def plan(d, plan_file):
     json.dump(p, open(_path(d, "qa-plan.json"), "w"), ensure_ascii=False, indent=1)
     event(d, json.dumps({"type": "run_start", "total": len(p["checks"])}))
 
+def _sanitize_telemetry(e):
+    if isinstance(e.get("console_errors"), list):
+        e["console_errors"] = [str(x)[:300] for x in e["console_errors"][:5]]
+    if isinstance(e.get("failed_requests"), list):
+        clean = []
+        for req in e["failed_requests"][:5]:
+            if isinstance(req, dict):
+                clean.append({
+                    "method": str(req.get("method", ""))[:12],
+                    "path": str(req.get("path", req.get("url", ""))).split("?", 1)[0][:200],
+                    "status": req.get("status"),
+                })
+        e["failed_requests"] = clean
+
+
 def event(d, raw):
     e = json.loads(raw)
     if e.get("type") not in ("run_start", "step_start", "step_end", "checkpoint", "blocked", "run_end"):
         sys.exit(f"tipo inválido: {e.get('type')}")
     if e.get("causa") is not None and e["causa"] not in CAUSAS:
         sys.exit(f"causa inválida: {e['causa']} (use {'|'.join(CAUSAS)})")
+    _sanitize_telemetry(e)
     e.setdefault("ts", _now())
     with open(_path(d, "qa-events.jsonl"), "a") as f: f.write(json.dumps(e, ensure_ascii=False) + "\n")
 
@@ -43,7 +59,11 @@ def status(d, stall_s):
     # instável: falhou na rodada e passou no retest solo; a causa é carga
     unstable = [{"check": k, "causa": "carga", "ms_falha": first_fail[k].get("ms")} for k, v in done.items() if v.get("ok") and v.get("retest") and k in first_fail]
     # falha sem retest ainda não tem causa confirmada por evidência
-    fails = [{"check": k, "erro": v.get("erro"), "causa": v.get("causa"), "retest": bool(v.get("retest")), "shot": v.get("shot")} for k, v in done.items() if not v.get("ok")]
+    fails = [{
+        "check": k, "erro": v.get("erro"), "causa": v.get("causa"), "retest": bool(v.get("retest")), "shot": v.get("shot"),
+        **({"console_errors": v["console_errors"]} if v.get("console_errors") else {}),
+        **({"failed_requests": v["failed_requests"]} if v.get("failed_requests") else {}),
+    } for k, v in done.items() if not v.get("ok")]
     stalls = [{"check": k, "rodando_s": round(now - t)} for k, t in running.items() if now - t > stall_s]
     last = evs[-1] if evs else {}
     durs = sorted(((v.get("ms", 0), k) for k, v in done.items()), reverse=True)[:5]
