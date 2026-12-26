@@ -8,7 +8,7 @@ import sys
 
 LIMITS = {"core": 150, "domain": 120, "learned": 80}
 RULE = re.compile(r"^- \[[A-Z0-9]+\] ")
-ORIGIN = re.compile(r" — origem: review-[a-z0-9-]+/\S")
+ORIGIN = re.compile(r" — origem: (?:review-[a-z0-9-]+|test-audit)/\S")
 ENFORCEMENT = re.compile(r" · impõe: (texto|check:[a-z0-9-]+|lint:\S+|tipo)")
 
 

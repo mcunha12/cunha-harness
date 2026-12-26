@@ -53,7 +53,7 @@ Regra aprendida com a mesma origem (`review-x/categoria`) de uma regra do núcle
 2. Tela alterada: siga o fluxo real de cliques nos 6 aparelhos, nas orientações que o produto comporta (iPhone SE 375×667 e iPhone 18 Pro Max 440×956, depois tablets 768×1024 e 1024×1366, depois desktops 1280×720 e 1920×1080), e olhe os prints:
    `python3 ~/.claude/skills/master-review/scripts/mobile_flow.py --url <url> --out <dir> --device iphone-se --steps <steps.json>`
    O Chrome headless não abre janela com menos de 500 px. Print de `--window-size=375` sai cortado. Use sempre o `mobile_flow.py`.
-3. Mudança de comportamento: a /test-audit (Mode A) vem antes do código.
+3. Testes pela `/test-audit`: padrão 0 testes; orçamento de 0 a 5 testes de alto sinal (veredito `Behavior`) apenas nos 4 motivos de risco. Corte qualquer teste redundante, trivial ou mock-heavy.
 
 ## 4. Ciclo de aprendizado
 
