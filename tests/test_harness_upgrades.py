@@ -225,6 +225,58 @@ class TestHarnessUpgrades(unittest.TestCase):
             self.assertEqual(data["regressoes_inesperadas"], 1)
             self.assertEqual(data["unexpected"][0]["prancha"], "F1-SE.png")
 
+    def test_static_scan_and_smart_route(self):
+        scan_script = REPO / "master-review/scripts/static_scan.py"
+        route_script = REPO / "master-review/scripts/smart_route.py"
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = pathlib.Path(tmp)
+            subprocess.run(["git", "-C", str(repo), "init", "-b", "main"], check=True, capture_output=True)
+            subprocess.run(["git", "-C", str(repo), "config", "user.email", "t@example.com"], check=True)
+            subprocess.run(["git", "-C", str(repo), "config", "user.name", "T"], check=True)
+            (repo / "README.md").write_text("init\n")
+            subprocess.run(["git", "-C", str(repo), "add", "."], check=True)
+            subprocess.run(["git", "-C", str(repo), "commit", "-m", "init"], check=True, capture_output=True)
+
+            # Adiciona arquivo TS + SQL com problemas determinísticos
+            (repo / "src").mkdir()
+            (repo / "src/checkout.controller.ts").write_text(
+                "export async function pay(@Body() body: any) {\n"
+                "  try { const x: any = JSON.parse(body) as Order; } catch (e) {}\n"
+                "  const q = `SELECT * FROM orders WHERE id = ${body.id}`;\n"
+                "}\n"
+            )
+            (repo / "migrations").mkdir()
+            (repo / "migrations/001.sql").write_text("CREATE INDEX idx_orders ON orders(user_id);\n")
+
+            r_scan = subprocess.run([sys.executable, str(scan_script), "--repo", str(repo), "--base", "main", "--uncommitted"],
+                                    capture_output=True, text=True, check=True)
+            sdata = json.loads(r_scan.stdout)
+            cats = {f["category"] for f in sdata["findings"]}
+            self.assertIn("sql-interpolation", cats)
+            self.assertIn("mig-index-lock", cats)
+            self.assertIn("res-empty-catch", cats)
+            self.assertIn("tip-explicit-any", cats)
+            self.assertIn("ctr-body-any", cats)
+
+            r_route = subprocess.run([sys.executable, str(route_script), "--repo", str(repo), "--base", "main", "--uncommitted"],
+                                     capture_output=True, text=True, check=True)
+            rdata = json.loads(r_route.stdout)
+            self.assertIn("migrations", rdata["dedicated_overrides"])
+            self.assertIn("contratos", rdata["code_guard_domains"])
+            self.assertIn("dados-runtime", rdata["pods"])
+
+    def test_mobile_flow_collect_telemetry(self):
+        sys.path.insert(0, str(REPO / "master-review/scripts"))
+        import mobile_flow
+        evs = [
+            {"method": "Runtime.consoleAPICalled", "params": {"type": "error", "args": [{"value": "ReferenceError: x"}]}},
+            {"method": "Network.responseReceived", "params": {"response": {"url": "http://127.0.0.1/api/items?token=abc", "status": 500}}},
+            {"method": "Network.responseReceived", "params": {"response": {"url": "http://127.0.0.1/ok", "status": 200}}},
+        ]
+        errs, reqs = mobile_flow.collect_telemetry(evs)
+        self.assertEqual(errs, ["ReferenceError: x"])
+        self.assertEqual(reqs, [{"url": "http://127.0.0.1/api/items", "status": 500}])
+
 
 if __name__ == "__main__":
     unittest.main()
