@@ -20,7 +20,7 @@ Território, não roteiro. Nunca leia os itens como perguntas.
 
 | Tema | O que sai fechado |
 |---|---|
-| Objetivo | o que é, por que agora, como o usuário sabe que deu certo |
+| Objetivo | o que é, por que agora, hipótese verificável (`Se fizermos X, esperamos Y porque Z`), 4 Riscos / Matriz CSD e como o usuário sabe que deu certo (ver `references/pm3-frameworks.md`) |
 | Regras de negócio | cada regra com quem, quando, limite e exceção; conflito entre fontes resolvido |
 | Pontas soltas | estado vazio, erro, permissão, dado faltando ou sujo, legado, migração, concorrência, o que acontece com o que já existe |
 | Prioridade de tela | celular, tablet ou desktop primeiro, decidido pelo usuário |

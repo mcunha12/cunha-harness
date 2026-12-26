@@ -94,6 +94,57 @@ class TestProdutoV2(unittest.TestCase):
             self.assertIn("protoOverlay", html)
             self.assertIn("presentOverlay", html)
 
+    def test_epico_audit_and_ux_copy_lint(self):
+        epico_script = REPO / "produto/scripts/epico_audit.py"
+        copy_script = REPO / "produto/scripts/ux_copy_lint.py"
+        with tempfile.TemporaryDirectory() as tmp:
+            ep = pathlib.Path(tmp) / "epico.md"
+            ep.write_text(
+                "## 1. Contexto\n## 2. Objetivo\nHipótese: se fizermos X.\nRiscos: valor.\n"
+                "## 3. Escopo\n## 4. Abordagens\n## 5. Regras de negócio\n### RN-01\n"
+                "## 6. User stories\n### US-01 — Criar\nCritérios: (RN-01)\nTelas: F1.\n"
+                "## 7. Telas e fluxos\n## 8. Analytics e medição\nGuardrail: suporte.\n"
+                "| Evento | Gatilho | Propriedades (sem PII) | Critério |\n| ev_ok | F1 | status | ok |\n",
+                encoding="utf-8",
+            )
+            r_ok = subprocess.run([sys.executable, str(epico_script), str(ep)], capture_output=True, text=True)
+            self.assertEqual(r_ok.returncode, 0)
+            self.assertTrue(json.loads(r_ok.stdout)["ok"])
+
+            dc = pathlib.Path(tmp) / "Tela.dc.html"
+            dc.write_text("<x-dc><a href='#'>Clique aqui</a><p>Toque no botão verde à direita</p></x-dc>", encoding="utf-8")
+            r_bad = subprocess.run([sys.executable, str(copy_script), str(dc)], capture_output=True, text=True)
+            self.assertEqual(r_bad.returncode, 1)
+            rules = {f["rule"] for f in json.loads(r_bad.stdout)["findings"]}
+            self.assertIn("generic-link", rules)
+            self.assertIn("sensory-only", rules)
+
+    def test_experiment_calc_and_ai_cost_estimator(self):
+        exp_script = REPO / "produto/scripts/experiment_calc.py"
+        cost_script = REPO / "produto/scripts/ai_cost_estimator.py"
+
+        r_ss = subprocess.run(
+            [sys.executable, str(exp_script), "sample-size", "--baseline", "0.05", "--mde", "0.10", "--daily-traffic", "2000"],
+            capture_output=True, text=True, check=True,
+        )
+        ss = json.loads(r_ss.stdout)
+        self.assertGreater(ss["sample_per_variant"], 10000)
+
+        r_srm = subprocess.run(
+            [sys.executable, str(exp_script), "srm", "--observed", "10000,9000"],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(r_srm.returncode, 1)
+        self.assertTrue(json.loads(r_srm.stdout)["srm_detected"])
+
+        r_cost = subprocess.run(
+            [sys.executable, str(cost_script), "--model", "flash", "--users", "1000", "--calls-per-user", "20", "--in-tokens", "2000", "--out-tokens", "500", "--cache-hit", "0.5"],
+            capture_output=True, text=True, check=True,
+        )
+        cost = json.loads(r_cost.stdout)
+        self.assertGreater(cost["monthly_total_usd"], 0)
+        self.assertFalse(cost["over_budget"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -19,6 +19,8 @@ Termos usados neste épico:
 
 ## 2. Objetivo
 - <O que muda, para quem. Um item por mudança.>
+- **Hipótese verificável:** Se fizermos <intervenção>, para <público>, esperamos <resultado mensurável>, porque <evidência ou suposição>.
+- **Riscos e suposições (4 Riscos / CSD):** <o que é certeza, qual a suposição mais arriscada de valor/usabilidade/viabilidade e como mitigar>.
 
 ## 3. Escopo
 ### Incluído
@@ -57,8 +59,10 @@ As páginas F1 a F<n> do Artifact seguem esta numeração.
 | Tela | Estado | Comportamento |
 
 ## 8. Analytics e medição
-### Perguntas de negócio e métricas de sucesso
-- <KPI principal, meta ou linha de base, e funil que prova que a iniciativa funcionou.>
+### Perguntas de negócio, métricas de sucesso e guardrails
+- **Sucesso (Leading/Lagging):** <KPI principal e meta ou linha de base.>
+- **Guardrail Metrics (trade-off):** <o que NÃO pode piorar enquanto o KPI sobe — ex.: tickets de suporte, erro, abandono, latência.>
+- *(Se envolver Teste A/B: amostra mínima e dias estimados via `scripts/experiment_calc.py sample-size`. Se envolver IA/LLM: autonomia/human-in-the-loop, fallback, guardrails, Evals e custo/usuário via `scripts/ai_cost_estimator.py` — ver `references/pm3-frameworks.md` §3.)*
 ### Plano de eventos (Tracking Plan)
 Ferramenta: <SDK/plataforma usada no repo, levantada na Fase 1>. Convenção de nomes: <padrão do repo>.
 Sem PII (nome, e-mail, CPF, telefone) nas propriedades. Cada evento dispara uma única vez por ação.
