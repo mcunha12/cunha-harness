@@ -1,15 +1,19 @@
 # cunha-harness
 
-Skills do Claude Code do Marcelo Cunha. Uma pasta por skill.
+Skills agnósticas de desenvolvimento e produto do Marcelo Cunha para **Claude Code**, **Gemini / Antigravity (AGY)** e **Codex**. Uma pasta por skill.
 
-## Instalar
+## Instalar (Humano ou IA)
+
+Se você está pedindo para uma IA (Claude, Gemini ou Codex) instalar este repo, leia [INSTALL.md](INSTALL.md) e rode `./install.sh --describe` para conduzir o wizard de seleção de modelos.
 
 ```bash
-./install.sh --dry-run   # mostra o que muda
-./install.sh             # cria um symlink de cada pasta em ~/.claude/skills/
+./install.sh --wizard    # wizard interativo: escolhe runtime (claude/gemini/codex) e modelos
+./install.sh --describe  # saída JSON para IAs conduzirem o wizard de modelos
+./install.sh --dry-run   # mostra o que muda sem aplicar
+./install.sh --sync      # re-sincroniza runtimes já instalados após git pull
 ```
 
-O `install.sh` nunca apaga. Pasta existente em `~/.claude/skills/` vai para `~/.claude/skills-backup/<data>/` antes do symlink.
+O `install.sh` nunca apaga. Pasta existente vai para `<config>/skills-backup/<data>/` antes de instalar. No Claude padrão cria symlink; no Gemini/AGY e no Codex renderiza as skills traduzindo caminhos, ferramenta de subagente e modelos escolhidos no wizard, gravando `<config>/harness-models.json`.
 
 ### Dependências da /dev
 

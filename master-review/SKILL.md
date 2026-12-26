@@ -14,7 +14,7 @@ O orquestrador roda em Opus `medium`. Ele lê o diff, decide quais especialistas
 
 Haiku lê, Opus julga. O Opus nunca abre arquivo nem lê o diff inteiro: recebe só o pacote de evidência.
 
-Esta tabela vale sobre o modelo da sessão, o `~/.claude/CLAUDE.md` e a memória. Toda chamada Agent passa `model` e `effort` explícitos.
+A seção "Model routing" do `~/.claude/CLAUDE.md` vale sobre esta tabela e sobre todo modelo citado nesta skill. A tabela daqui vale só para o trabalho que aquela seção não cobre. Toda chamada Agent passa `model` e `effort` explícitos.
 
 | Papel | Agent tool |
 |---|---|

@@ -29,6 +29,6 @@ Procedimento completo em `references/brainstorm.md`: conversa, investigação, c
 3. Regras de negócio, numeradas.
 4. Pontas soltas e a decisão de cada uma.
 5. Telas: prioridade de tela (celular, tablet ou desktop primeiro), orientações que o produto comporta por tipo de dispositivo, direção em 5 linhas, e por tela o job to be done, o modo e o brief do Impeccable aprovado.
-6. Dado e medição.
+6. Dado e medição: copie integralmente o Tracking Plan (§8 "Analytics e medição") quando a entrada vier de um épico da `/produto`; se não vier, feche no brainstorm quais eventos e propriedades (sem PII) entram na entrega.
 7. Fora do escopo.
 8. Decisões do orquestrador, para o Marcelo conferir.

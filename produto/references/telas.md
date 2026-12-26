@@ -1,14 +1,13 @@
 # Telas (Fase 4)
 
-Entregável: um Artifact do tipo Design, em alta fidelidade e pronto para o dev. Ele traz todos os estados, erros e avisos de cada tela, cada fluxo nos 6 dispositivos, nas orientações que o produto comporta, a capa e a página de componentes com seletor de estado. Os fluxos (passos numerados com legenda) são os storyboards.
+Entregável: o **Design Canvas Viewer 1:1** (HTML autocontido em `~/Downloads/<slug>-telas.html` + pasta servida via `servir.py`), compatível com Claude, Gemini e Codex, com opção de publicar também no Artifact de Design do Claude quando disponível. Ele traz todos os estados, erros e avisos de cada tela, cada fluxo nos 6 dispositivos, nas orientações que o produto comporta, a capa e a página de componentes com seletor de estado (Tweaks) e comentários pinados. Os fluxos (passos numerados com legenda) são os storyboards.
 
 Pastas: `ROOT = <workspace>/canvas`, arquivos em `ROOT/project/`. QA em `<workspace>/qa/`.
 
-## 1. Criar o Artifact
+## 1. Preparar o Canvas (Viewer 1:1 padrão + Artifact opcional)
 
-1. `Artifact` com `action: "quickstart"`, `intent: "design"`. O resultado traz o `type_url` do tipo Design. Sem o tipo Design no resultado: pare e avise o usuário.
-2. `Artifact` publish com esse `type_url`, `title: "<Iniciativa> — telas"`, `auto_open: "after_first_write"`. Leia as instruções que voltam. Grave a URL no `estado.md`.
-3. Uma vez por iniciativa, baixe o runtime para a QA local: `Artifact` read com `url` e `paths: ["artifact-type/dc-runtime.js"]`, sem `out_dir` (pasta fora da padrão é recusada). Copie o arquivo salvo para `<workspace>/qa/runtime/artifact-type/dc-runtime.js`.
+1. O runtime open-source da própria skill (`<skill>/scripts/dc_runtime.js`) e o viewer (`<skill>/scripts/viewer.html`) funcionam em qualquer runtime (Claude, Gemini/AGY, Codex) sem depender de API proprietária.
+2. **Opcional (Claude com tipo Design habilitado)**: se o usuário pedir ou o ambiente tiver a ferramenta `Artifact` com tipo Design disponível, você pode *também* criar o Artifact (`action: "quickstart"`, `intent: "design"` → `publish` com `title: "<Iniciativa> — telas"`) e gravar a URL no `estado.md`. Se não houver `Artifact` (Gemini, Codex ou conta sem tipo Design), siga normalmente — o Viewer HTML 1:1 é o entregável padrão.
 
 ## 2. Coletar a UI real
 
@@ -81,7 +80,7 @@ Direção do Impeccable no brief: as 5 linhas de direção do `estado.md` e, por
 ## 7. QA local
 
 1. Nunca use depuração remota no Chrome do usuário (usuário, 18/11/2026). O render das pranchas é o script Playwright chumbado do passo 4, com Chrome headless próprio. Olhar uma tela ao vivo é no Claude in Chrome. Nunca abra janela nova, nunca feche aba que a QA não abriu e nunca limpe cookies no Chrome do usuário.
-2. Monte a pasta servida: `bash <skill>/scripts/preparar-qa.sh <ROOT> <workspace>/qa/site <workspace>/qa/runtime/artifact-type/dc-runtime.js`.
+2. Monte a pasta servida (usa automaticamente `<skill>/scripts/dc_runtime.js` e inclui o `viewer.html` 1:1 como `index.html`): `bash <skill>/scripts/preparar-qa.sh <ROOT> <workspace>/qa/site`.
 3. Sirva com `python3 <skill>/scripts/servir.py subir <workspace>/qa/site --projeto <slug> --nome produto-qa-<slug>`. O comando sobe em segundo plano, com `no-store`, e devolve o JSON com a `url` (`http://produto-qa-<slug>.localhost`). Grave a `url` no `estado.md` › Rodadas de QA. Proxy do portless parado: `portless proxy start --unprivileged`, sem sudo. Sem portless, a `url` vem com a porta livre que o sistema escolheu. Nunca fixe porta. O servidor fecha sozinho em 4 h; rode de novo para renovar.
 4. Rode `python3 ~/.claude/recurso/recurso.py qa`. Com `ok: false`, espere o render de outro worker terminar e rode de novo. Depois renderize: `QA_URL=<URL do passo 3> /Library/Frameworks/Python.framework/Versions/3.13/bin/python3 <skill>/scripts/roteiro-canvas-pw.py <workspace>/qa/site <workspace>/qa/r<n> [filtro]`. Um PNG por prancha, no tamanho do índice. Filtro opcional: trechos de nome separados por vírgula (`F6,F9`, `F6-SE-retrato,Lista`). O roteiro sai com erro se o servidor não responder ou se o filtro não achar prancha, e marca falha no PNG fora do tamanho do índice. Grava também `medidas.json` na pasta de saída: por prancha e passo, texto cortado (sem reticências, fora da tela ou estourando caixa fixa), fonte menor que 11px, alvo menor que 44px (só nas pranchas de celular, `-SE-` e `-ProMax-`), contraste abaixo de 4,5:1 (3:1 em texto grande) e imagem sem espaço reservado (`imagem_sem_reserva`). A linha final traz a contagem por tipo. A medida vale mais que o olho: rótulo cortado passa despercebido num PNG. Com o servidor de pé, rode `~/.claude/skills/impeccable/scripts/impeccable detect <URL do passo 3>/<Componente>.dc.html` para cada componente e grave a saída em `<workspace>/qa/r<n>/impeccable.txt` (cerca de 10 s por componente). Rode no componente, nunca na prancha: a moldura do canvas gera achado falso.
 5. Rodada 1 (QA + Roast Passada 1):
@@ -94,10 +93,12 @@ Direção do Impeccable no brief: as 5 linhas de direção do `estado.md` e, por
 7. Teto de 2 rodadas por lote. Depois da 2ª, só verificação: render filtrado da prancha corrigida, sem agente, gravado no `estado.md`. Render completo ou agente novo depois da 2ª é a 3ª rodada e precisa do usuário. Lote é o conjunto de telas de uma mesma leva de agentes de UI: o canvas inicial é um lote, o cenário de stress é outro, cada pedido de mudança do usuário é outro.
 8. Limite que sobrar entra na mensagem de entrega, em 1 linha cada.
 
-## 8. Publicar
+## 8. Publicar e entregar o Viewer 1:1
 
-1. O `Artifact` só publica de dentro do working dir ou da scratchpad. Antes de cada publish, copie `<workspace>/canvas/project/` para `<scratchpad>/canvas-<slug>/project/`.
-2. Publish numa `url` que já existe, em sessão que não criou o Artifact: `Artifact` read só com a `url` (sem `path`) imediatamente antes. Sem essa leitura, o publish é recusado.
-3. `Artifact` publish com `url` do Artifact, `root: "<scratchpad>/canvas-<slug>"`, `file_path` com um dos arquivos de `project/` (o publish de Artifact de tipo exige um arquivo de dados) e `files` com cada `project/*.dc.html` mudado e `project/canvas.json`. Siga as instruções que o tipo devolveu na criação quando elas diferirem.
-4. Publique ao fim de cada rodada de QA, não a cada correção. Publicar não depende do usuário.
-5. A fonte durável é o `<workspace>/canvas/`. A cópia na scratchpad é descartável.
+1. **Entrega padrão (todos os runtimes — Claude, Gemini, Codex)**: gere o HTML standalone 1:1 (com todas as páginas, pranchas, Tweaks ao vivo e comentários):
+   ```bash
+   python3 <skill>/scripts/export_viewer.py standalone <ROOT> ~/Downloads/<slug>-telas.html
+   ```
+   Abra automaticamente no navegador (`open ~/Downloads/<slug>-telas.html`) e grave o caminho no `estado.md`. Para compartilhar por link com o time, sirva `<workspace>/qa/site` com `servir.py subir` (e `servir.py tunel` se precisar de URL pública) — comentários feitos no viewer local salvam direto em `comments.json`.
+2. **Opcional (Claude com Artifact criado na seção 1)**: copie `<workspace>/canvas/project/` para `<scratchpad>/canvas-<slug>/project/`, releia com `Artifact` read se outra sessão criou, e rode `Artifact` publish com `root`, `file_path` e `files` (`project/*.dc.html` mudados + `project/canvas.json`).
+3. Exporte/publique ao fim de cada rodada de QA, não a cada correção. A fonte durável é sempre `<workspace>/canvas/`.

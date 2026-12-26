@@ -21,6 +21,7 @@ Answer each question with file:line evidence and short code snippets (max ~10 li
 5. [Telas e navegação: onde o menu é definido, como itens aparecem e somem (flag, papel).]
 6. [Design system: pacotes e versões, componentes importados, como o tema é aplicado.]
 7. [Serviços externos chamados, com o nome da env da URL base.]
+8. [Analytics e medição hoje: ferramenta/SDK usado (PostHog, Amplitude, Mixpanel, GA4, Segment ou próprio), convenção de nomes de eventos e propriedades existentes, e onde eventos são disparados.]
 
 Output: a compact report, one section per question, each with findings + file:line. Max ~900 words.
 ```

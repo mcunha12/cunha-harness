@@ -40,6 +40,30 @@ class Pagina(http.server.SimpleHTTPRequestHandler):
     def list_directory(self, path):
         self.send_error(404)
 
+    def do_POST(self):
+        if self.path.split("?", 1)[0] != "/__comments":
+            self.send_error(404)
+            return
+        try:
+            n = int(self.headers.get("Content-Length", "0"))
+            raw = self.rfile.read(min(n, 2_000_000))
+            data = json.loads(raw.decode("utf-8"))
+            if not isinstance(data, list):
+                raise ValueError("lista esperada")
+            dst = os.path.join(self.directory, "comments.json")
+            tmp = dst + f".{os.getpid()}.tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(data, f, ensure_ascii=False, indent=2)
+            os.replace(tmp, dst)
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(b'{"ok":true}')
+        except Exception as exc:
+            self.send_response(400)
+            self.end_headers()
+            self.wfile.write(str(exc).encode("utf-8"))
+
     def log_message(self, *args):
         pass
 
