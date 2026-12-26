@@ -35,6 +35,9 @@ def cmd_standalone(canvas_root: pathlib.Path, out_file: pathlib.Path) -> int:
     comments_path = canvas_root / "comments.json"
     comments = json.loads(comments_path.read_text(encoding="utf-8")) if comments_path.exists() else []
 
+    fluxos_path = canvas_root / "fluxos.json"
+    fluxos = json.loads(fluxos_path.read_text(encoding="utf-8")) if fluxos_path.exists() else None
+
     runtime_src = DC_RUNTIME.read_text(encoding="utf-8")
     viewer = VIEWER_HTML.read_text(encoding="utf-8")
 
@@ -44,6 +47,7 @@ def cmd_standalone(canvas_root: pathlib.Path, out_file: pathlib.Path) -> int:
         f"window.__DC_FILES__ = {safe_json_for_script(files)};\n"
         f"window.__DC_RUNTIME_SRC__ = {safe_json_for_script(runtime_src)};\n"
         f"window.__DC_COMMENTS__ = {safe_json_for_script(comments)};\n"
+        f"window.__DC_FLUXOS__ = {safe_json_for_script(fluxos)};\n"
         "</script>\n"
     )
     out_html = viewer.replace("<script>\n(function () {", bootstrap + "<script>\n(function () {", 1)
@@ -76,6 +80,9 @@ def cmd_site(canvas_root: pathlib.Path, site_dir: pathlib.Path) -> int:
     comments_path = canvas_root / "comments.json"
     if comments_path.exists():
         shutil.copy2(comments_path, site_dir / "comments.json")
+    fluxos_path = canvas_root / "fluxos.json"
+    if fluxos_path.exists():
+        shutil.copy2(fluxos_path, site_dir / "fluxos.json")
     print(json.dumps({"mode": "site", "site": str(site_dir), "pranchas": count}, ensure_ascii=False))
     return 0
 

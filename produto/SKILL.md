@@ -30,6 +30,7 @@ O entregável é documentação de produto pronta para o dev, em cinco peças: �
 | Comando | Efeito |
 |---|---|
 | `/produto <pedido, link do Notion ou arquivo>` | Abre a iniciativa e roda as fases 1 a 6. |
+| `/produto --growth <pedido>` | Mesmo fluxo acrescido de checklist SEO + GEO (`references/growth-geo-seo.md` + `scripts/geo_seo_check.py`). |
 | `/produto <pedido 1> ; <pedido 2> ; ...` | Várias iniciativas em paralelo, 1 worker por iniciativa (seção 7). |
 | `/produto <link do Artifact> [instrução]` | Lote pós-entrega da iniciativa dona do Artifact (seção 4, "Lote pós-entrega"). |
 | `/produto` | Lista as iniciativas em `~/.claude/produto/`: fase, card, Artifact. |
@@ -44,6 +45,7 @@ Uma pasta por iniciativa, fora dos repos: `~/.claude/produto/<slug>/`.
 | `estado.md` | fase, links, decisões do usuário com data, glossário, pendências |
 | `epico.md` | o épico (cópia local do card) |
 | `ui-real.md` | UI de hoje, coletada do código |
+| `evidencias.md` | dados reais de analytics/PostHog e links de Session Replay coletados na Fase 1 (quando houver acesso) |
 | `brief.md` | brief comum dos agentes de UI |
 | `referencias/` | referências de UI coletadas (`referencias-ui.md` e `img/`) |
 | `canvas/` | `fluxos.json` e `project/` (fonte do Artifact) |
@@ -94,6 +96,7 @@ url, screen_dir, state_dir
 2. Leia o card com `notion-fetch` e as fontes que ele cita: PRDs, épicos anteriores, discovery. Card em branco: siga com o pedido. Card sem acesso: peça ao usuário para compartilhar ou colar o texto.
 3. Os repos vêm do pedido ou do card. Se nenhum dos dois cita repo, pergunte quais são, em 1 linha, antes do passo 4. Clone raso na scratchpad (`git clone --depth 1`). O clone local pode estar velho.
 4. Dispare `prompts/mapa-repos.md` (Haiku), um agente por grupo de repos, em paralelo. Espere os relatórios.
+5. **Evidence-First Discovery (quando houver analytics/PostHog/Metabase conectado)**: puxe funil atual, taxas de atrito (`dismiss` × `edit` × conclusão) e links de Session Replay relevantes, gravando `<workspace>/evidencias.md` antes da primeira pergunta. Para explorar dados qualitativos em lote (ex.: dismiss/feedback), gere o HTML interativo com `python3 <skill>/scripts/qual_report.py <dados.jsonl|csv> ~/Downloads/<slug>-qualitativo.html`.
 
 ### Fase 2 — Brainstorm
 
@@ -102,7 +105,7 @@ Siga `references/brainstorm.md`. O passo seguinte é sempre a Fase 3.
 ### Fase 3 — Épico
 
 1. Escreva `<workspace>/epico.md` por `references/epico.md`.
-2. Avise em 1 linha que um revisor lê o épico e que pode voltar 1 vez com perguntas. Dispare `prompts/builder-check.md` (Opus).
+2. Avise em 1 linha que um revisor lê o épico e que pode voltar 1 vez com perguntas. Dispare em paralelo `prompts/builder-check.md` (Opus) e `prompts/persona-stress.md` (Opus — simula 3 personas adversárias percorrendo os fluxos para cortar fricção e jargão antes das telas).
 3. Separe o retorno em 4 pilhas:
    - já respondido: a resposta entra no épico;
    - menor: decido e marco "(Decisão minha.)";
@@ -134,7 +137,7 @@ Roda logo depois da última rodada de QA, sem esperar aprovação do usuário. I
 
 ### Fase 6 — Entrega
 
-1. Mensagem final: link do card e do Artifact; o que cada um tem, com números (US, RN, fluxos, pranchas); as decisões minhas para o usuário conferir; limites conhecidos, 1 linha cada.
+1. Mensagem final: link do card, do Viewer 1:1 (`~/Downloads/<slug>-telas.html`, com Modo Protótipo Clicável e Modo Apresentação) e do Artifact (se publicado); o que cada um tem, com números (US, RN, fluxos, pranchas, eventos de analytics); as decisões minhas para o usuário conferir; limites conhecidos, 1 linha cada. Opcional: grave vídeo demo com `python3 <skill>/scripts/record_demo.py --url <url> --out <workspace>/qa/demo` e salve componentes aprovados no Taste Vault (`python3 <skill>/scripts/taste_vault.py save ...`). Com `--growth`, anexe o score do `scripts/geo_seo_check.py`.
 2. Feche o que ainda estiver aberto: `python3 <skill>/scripts/servir.py parar <slug>` (servidor e túnel) e o companion (`stop-server.sh`).
 3. Memória do projeto: 1 arquivo da iniciativa com decisões, links e o caminho do workspace, mais a linha no `MEMORY.md`.
 4. `python3 <skill>/scripts/servir.py entregar <workspace>`. O comando confere que nada da iniciativa está no ar e grava `Fase: entregue` no `estado.md`. Saiu com erro: feche o que ele listou e rode de novo. Nunca grave essa linha à mão.
