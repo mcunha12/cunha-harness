@@ -1,6 +1,7 @@
 {
  "dev": ["desenvolve essa feature a partir do link do jira", "/dev resume lembrete-aula tira o T7"],
  "master-review": ["roda todos os revisores nesse MR", "revisão completa desse diff"],
+ "reviewer-pr": ["sou o reviewer desse PR de um colega, posta os comentários no PR", "/reviewer-pr 12 13 14"],
  "code-guard": ["carregue as diretrizes antes de escrever código e implementar", "regras de escrita para refatorar esse código"],
  "test-audit": ["escreve a spec e os testes de integração antes de implementar", "conference gate antes de abrir o MR"],
  "review-seguranca": ["tem vulnerabilidade nesse diff? BOLA IDOR injeção", "revisa a segurança desse PR"],
