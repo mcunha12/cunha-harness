@@ -36,6 +36,7 @@ Flags: `--sem-deps` pula as 3. `--sem-impeccable` pula só o Impeccable. Para at
 | `referencias-ui` | Busca referências gratuitas de UI de apps grandes (Mobbin, Screenlane, Refero, concorrentes e imagens) antes de desenhar qualquer tela ou fluxo novo. |
 | `retro` | Retro de uma feature do `/dev`, só quando chamada. |
 | `master-review` | Swarm de code review pós-código. Modos full, `--lean` e `--curto`, roast opcional. |
+| `reviewer-pr` | Você como reviewer do PR ou MR de um colega: conferência das correções, master review, postagem e vigia até a rodada sair limpa. Aceita uma fila de PRs. |
 | `code-guard` | A master-review como diretriz de escrita, usada durante a implementação. Aprende com erros repetidos. |
 | `review-*` | Especialistas da master-review, um tema cada. |
 | `test-audit` | Spec e testes antes do código; gate de conferência antes do MR. |
