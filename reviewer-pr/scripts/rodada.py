@@ -263,7 +263,8 @@ def resposta_ao_merge(loop, avisados):
     n, desde, itens = loop["numero"], loop["postado_em"], []
     for e in api(loop, f"issues/{n}/timeline", paginado=True):
         fonte = (e.get("source") or {}).get("issue") or {}
-        if e.get("event") == "cross-referenced" and fonte.get("pull_request") and e["created_at"] > desde:
+        do_autor = (e.get("actor") or {}).get("login") == loop["autor"]
+        if e.get("event") == "cross-referenced" and do_autor and fonte.get("pull_request") and e["created_at"] > desde:
             itens.append((fonte["html_url"], f"PR que cita o #{n}: {fonte['html_url']}"))
     for rota in (f"issues/{n}/comments", f"pulls/{n}/comments"):
         for c in api(loop, rota, paginado=True):
@@ -301,7 +302,14 @@ def novidade(arq):
 
 def novo(a):
     """Condição do vigia: 0 quando alguma das pastas tem o que fazer; 1 enquanto nenhuma tem."""
-    achadas = [n for n in (novidade(Path(p).expanduser() / "loop.json") for p in a.pastas) if n]
+    achadas = []
+    for pasta in (Path(p).expanduser() for p in a.pastas):
+        texto = novidade(pasta / "loop.json")
+        if texto:
+            achadas.append(texto)
+            # O vigia descarta a saída deste comando: o texto fica também no arquivo.
+            with open(pasta / "novidades.txt", "a") as f:
+                f.write(f"{time.strftime('%Y-%m-%d %H:%M')} {texto}\n")
     print("\n".join(achadas), end="\n" if achadas else "")
     return 0 if achadas else 1
 
