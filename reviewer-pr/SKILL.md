@@ -6,7 +6,7 @@ argument-hint: "<url do PR ou MR> [mais PRs, em fila] [--uma-rodada]"
 
 # reviewer-pr
 
-Você é o reviewer no lugar do Marcelo. O código é do colega: a review **só lê** o repositório dele e fala pelo PR. O pedido de Marcelo já autoriza postar a review e marcar "Request changes". Aprovar, fazer merge, resolver thread e mexer na branch do autor dependem de um ok dele no chat.
+Você é o reviewer no lugar do Marcelo. O código é do colega: a review **só lê** o repositório dele e fala pelo PR. O pedido de Marcelo já autoriza postar a review, marcar "Request changes", criar a issue dos MINOR restantes e aprovar quando só sobrar MINOR (passo 5). Fazer merge, resolver thread e mexer na branch do autor dependem de um ok dele no chat.
 
 A **rodada** tem duas partes: conferência das correções (da rodada 2 em diante) e master review completa. O **loop** repete a rodada a cada push do autor até a rodada sair limpa. `--uma-rodada` para depois de postar.
 
@@ -38,6 +38,8 @@ Escreva `r<N>/packet.md` a partir de [`references/packet.md`](references/packet.
 - **Master review**: os especialistas que o diff pede, mais roast com spec e testes. Cada um lê o diff inteiro, não só a correção.
 
 Enquanto eles rodam, rode você os testes do PR e as checagens determinísticas da `master-review`.
+
+**Memória:** a sessão inteira fica em 2 a 3 GB. Agente que roda teste vai um por vez, e todo teste passa por uma fila com 1 worker (na nimbe, `~/.claude/reviews/nimbe/vt.sh`). Este limite vale sobre o disparo em paralelo acima. Ao parar um agente, encerre os testes que ele deixou.
 
 **Pronto quando** cada achado anterior tem status e cada agente gravou `out/<nome>.json`. Agente que falhou duas vezes vira lacuna, dita no resumo.
 
@@ -79,7 +81,12 @@ python3 $S/rodada.py limpar <pasta do PR>    # remove o worktree desta rodada, s
 Conte ao Marcelo, nesta ordem: o que falta para aprovar, quantos dos anteriores estão corrigidos e parciais, o BLOCKER em linguagem simples, os limites da review e o link.
 
 - **Sobrou BLOCKER ou MAJOR:** passo 6.
-- **Rodada limpa:** avise que está pronto e pergunte se aprova. Com o ok, `gh pr review <N> --approve`. O loop termina.
+- **Rodada limpa** (só MINOR ou nada): crie a issue e aprove, sem perguntar. O loop termina.
+  1. Separe os MINOR abertos. O que outro PR já corrigiu, com conferência feita, fica fora.
+  2. Procure issue repetida. Crie 1 issue por PR no rastreador do repo (na nimbe, Linear, time NIM; ver `docs/agents/issue-tracker.md`): problema, o que fazer, "pronto quando" e link da review. Texto de tela sem aprovação entra como proposto. Dado pessoal ou de paciente fica fora.
+  3. Confira que o head é o revisado e que o CI terminou. Falha no CI: leia o log. Só aprove se houver prova de que o PR não a causou, e escreva a prova na aprovação.
+  4. `gh pr review <N> --approve --body "<commit, 0 BLOCKER, 0 MAJOR, número da issue>"`. Head novo depois da aprovação volta ao passo 1.
+  5. Conte ao Marcelo o que aprovou, as issues e os limites da review.
 
 ## 6. Vigiar
 
@@ -88,6 +95,8 @@ Com `run_in_background: true`:
 ```bash
 ~/.claude/skills/dev/scripts/wait_until.sh --max 43200 --every 120 -- python3 $S/rodada.py novo <pasta do PR>
 ```
+
+O texto da novidade fica em `<pasta do PR>/novidades.txt`: leia ao acordar.
 
 `novo` aceita várias pastas de uma vez. Ele acorda quando há head novo parado há 8 minutos ou quando um PR fecha. Em PR com merge, acorda quando o autor responde ou quando outro PR cita este. A notificação de saída é o sinal; siga a conversa até ela.
 
